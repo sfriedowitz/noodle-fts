@@ -3,7 +3,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from pynoodle import CellUpdater, FieldUpdater, System
+from pynoodle import CellUpdater, EulerFieldUpdater, System
 from pynoodle.simulation import SCFT, SCFTOptions, SCFTState
 
 
@@ -32,7 +32,7 @@ class TestSCFTState:
         state = SCFTState(
             step=0,
             elapsed=timedelta(seconds=0),
-            is_converged=False,
+            options=SCFTOptions(),
             field_error=float("nan"),
             stress_error=0.0,
             free_energy=0.0,
@@ -43,7 +43,7 @@ class TestSCFTState:
         state_valid = SCFTState(
             step=0,
             elapsed=timedelta(seconds=0),
-            is_converged=False,
+            options=SCFTOptions(),
             field_error=1.0,
             stress_error=0.0,
             free_energy=0.0,
@@ -64,7 +64,7 @@ class TestSCFT:
         solver = SCFT(simple_system)
         assert solver.system is simple_system
         assert solver.options.field_step_size == 0.1
-        assert solver.field_updater is not None
+        assert isinstance(solver.field_updater, EulerFieldUpdater)
         assert solver.cell_updater is None
 
     def test_initialization_with_variable_cell(self, simple_system):
@@ -112,14 +112,28 @@ class TestSCFT:
         system.update()
         assert system.get_stress() == pytest.approx(refreshed)
 
-    def test_updaters_leave_stress_unchanged(self, simple_system):
+    def test_euler_step_uses_initial_diblock_residuals(self, simple_system):
         system = simple_system
-        original = system.get_stress()
-        FieldUpdater(system, 0.05).step(system)
-        assert system.get_stress() == pytest.approx(original, abs=1e-14)
+        system.update()
+        fields = system.get_fields()
+        concentrations = system.get_concentrations()
+        potentials = {0: 0.5 * concentrations[1], 1: 0.5 * concentrations[0]}
+        pressure = (
+            sum(concentrations.values()) - 1 + sum(fields.values()) - sum(potentials.values())
+        ) / 2
 
-        system.update_stress()
-        corrected = system.get_stress()
-        assert corrected != pytest.approx(original, abs=1e-14)
-        CellUpdater(1.0).step(system)
-        assert system.get_stress() == pytest.approx(corrected, abs=1e-14)
+        updater = EulerFieldUpdater(0.05)
+        updater.step(system)
+        for i, field in system.get_fields().items():
+            residual = pressure + potentials[i] - fields[i]
+            expected = fields[i] + updater.step_size * residual
+            np.testing.assert_allclose(field, expected - expected.mean(), atol=1e-14)
+
+    @pytest.mark.parametrize("updater", [EulerFieldUpdater(0.05), CellUpdater(1.0)])
+    def test_updaters_refresh_residuals_and_stress(self, simple_system, updater):
+        updater.step(simple_system)
+        error = simple_system.get_field_error()
+        stress = simple_system.get_stress()
+        simple_system.update()
+        assert error == pytest.approx(simple_system.get_field_error(), abs=1e-12)
+        assert stress == pytest.approx(simple_system.get_stress(), abs=1e-12)

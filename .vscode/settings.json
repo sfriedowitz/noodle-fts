@@ -8,6 +8,10 @@
             "source.organizeImports.ruff": "explicit"
         }
     },
+    "notebook.formatOnSave.enabled": true,
+    "notebook.codeActionsOnSave": {
+        "notebook.source.organizeImports": "explicit"
+    },
     "rust-analyzer.cargo.features": [
         "python"
     ],

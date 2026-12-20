@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import numpy as np
 from tqdm import tqdm
 
-from pynoodle import CellUpdater, FieldUpdater, System
+from pynoodle import CellUpdater, EulerFieldUpdater, System
 
 
 @dataclass
@@ -14,14 +14,16 @@ class SCFTOptions:
     Attributes:
         field_step_size: Step size for field updates (default: 0.1)
         cell_step_size: Step size for cell parameter updates (default: 0.01)
+        cell_update_interval: Number of iterations between cell updates (default: 1)
         variable_cell: Whether to enable variable cell optimization (default: False)
-        field_tolerance: Convergence tolerance for field error (default: 1e-6)
+        field_tolerance: Convergence tolerance for field error (default: 1e-4)
         stress_tolerance: Convergence tolerance for stress error (default: 1e-3)
         max_iterations: Maximum number of SCFT iterations (default: 1000)
     """
 
     field_step_size: float = 0.1
     cell_step_size: float = 0.01
+    cell_update_interval: int = 1
     variable_cell: bool = False
     field_tolerance: float = 1e-4
     stress_tolerance: float = 1e-3
@@ -35,7 +37,7 @@ class SCFTState:
     Attributes:
         step: Current iteration number
         elapsed: Time elapsed since start
-        is_converged: Whether convergence criteria has been met
+        options: Solver options used to evaluate convergence
         field_error: Current field error
         stress_error: Frobenius norm of the stress tensor
         free_energy: Current free energy
@@ -44,7 +46,7 @@ class SCFTState:
 
     step: int
     elapsed: timedelta
-    is_converged: bool
+    options: SCFTOptions
     field_error: float
     stress_error: float
     free_energy: float
@@ -61,6 +63,21 @@ class SCFTState:
             )
         )
 
+    @property
+    def fields_converged(self) -> bool:
+        """Check if the fields have converged based on the field error and tolerance."""
+        return self.field_error < self.options.field_tolerance
+
+    @property
+    def stress_converged(self) -> bool:
+        """Check if the stress has converged based on the stress error and tolerance."""
+        return self.stress_error < self.options.stress_tolerance
+
+    @property
+    def is_converged(self) -> bool:
+        """Check if both fields and stress have converged."""
+        return self.fields_converged and self.stress_converged
+
 
 class SCFT:
     """Self-consistent field theory (SCFT) solver.
@@ -69,8 +86,8 @@ class SCFT:
     and optional variable cell optimization. It creates and manages the
     necessary updaters internally based on the provided options.
 
-    Variable-cell runs refresh stress before moving the cell and again for
-    convergence on the new geometry. Fixed-cell runs only need final stress.
+    Each field step refreshes the full system. Variable-cell runs
+    also refresh the system after moving the cell.
 
     Args:
         system: The polymer system to solve
@@ -104,7 +121,7 @@ class SCFT:
         self.options: SCFTOptions = options or SCFTOptions()
 
         # Create field updater
-        self.field_updater: FieldUpdater = FieldUpdater(system, self.options.field_step_size)
+        self.field_updater = EulerFieldUpdater(self.options.field_step_size)
 
         # Create cell updater if enabled
         self.cell_updater: CellUpdater | None = (
@@ -144,8 +161,11 @@ class SCFT:
                 return state
 
             self.field_updater.step(self.system)
-            if self.cell_updater is not None:
-                self.system.update_stress()
+            if (
+                self.cell_updater is not None
+                and step % self.options.cell_update_interval == 0
+                and not state.stress_converged
+            ):
                 self.cell_updater.step(self.system)
 
         return self._get_state(start, self.options.max_iterations)
@@ -154,23 +174,11 @@ class SCFT:
         """Get current state of the SCFT iteration."""
         elapsed = datetime.now() - start
         field_error = self.system.get_field_error()
-
-        # Check convergence: fields must always converge
-        # If variable_cell is enabled, stress must also converge
-        field_converged = field_error <= self.options.field_tolerance
-        # Fixed cells only need stress for the returned state.
-        if self.cell_updater is not None or field_converged or step == self.options.max_iterations:
-            self.system.update_stress()
         stress_error = self.system.get_stress_error()
-        stress_converged = (
-            stress_error <= self.options.stress_tolerance if self.options.variable_cell else True
-        )
-        is_converged = field_converged and stress_converged
-
         return SCFTState(
             step=step,
             elapsed=elapsed,
-            is_converged=is_converged,
+            options=self.options,
             field_error=field_error,
             stress_error=stress_error,
             free_energy=self.system.get_free_energy(),

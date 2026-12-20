@@ -236,16 +236,16 @@ class System:
         """Sample fields from normal distribution."""
         ...
 
-class FieldUpdater:
-    """Updates fields using SCFT iteration."""
+class EulerFieldUpdater:
+    """Updates SCFT fields using explicit Euler."""
 
-    def __init__(self, system: System, step_size: float) -> None: ...
+    def __init__(self, step_size: float) -> None: ...
     @property
     def step_size(self) -> float:
         """Step size for field updates."""
         ...
     def step(self, system: System) -> None:
-        """Advance the fields and residuals, leaving stress unchanged."""
+        """Advance the fields by explicit Euler, then refresh residuals and stress."""
         ...
 
 class CellUpdater:
@@ -257,5 +257,5 @@ class CellUpdater:
         """Step size for cell parameter updates."""
         ...
     def step(self, system: System) -> None:
-        """Use the cached stress to update the cell, then refresh field residuals."""
+        """Compute stress, move the cell, then refresh residuals and stress."""
         ...

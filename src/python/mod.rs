@@ -32,7 +32,7 @@ pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<domain::PyTriclinicCell>()?;
     // System
     m.add_class::<system::PySystem>()?;
-    m.add_class::<updaters::PyFieldUpdater>()?;
+    m.add_class::<updaters::PyEulerFieldUpdater>()?;
     m.add_class::<updaters::PyCellUpdater>()?;
     Ok(())
 }

@@ -251,9 +251,7 @@ impl System {
     fn update_incompressibility(&mut self) {
         // Initial incompressibility set to ctot - 1.0
         self.incompressibility
-            .zip_mut_with(self.solver.total_concentration(), |z, ctot| {
-                *z = 0.5 * (ctot - 1.0)
-            });
+            .zip_mut_with(self.solver.total_concentration(), |z, ctot| *z = ctot - 1.0);
 
         // Add w - p for all fields
         for id in self.mixture.monomers.keys() {

@@ -104,6 +104,8 @@ impl CellUpdater {
 
 impl super::SystemUpdater for CellUpdater {
     fn step(&mut self, system: &mut System) -> crate::Result<()> {
+        // Get current stress and cell
+        system.update_stress();
         let stress = system.stress();
         let cell = system.domain().cell();
 
@@ -113,8 +115,8 @@ impl super::SystemUpdater for CellUpdater {
         // Assign new cell to system
         system.domain_mut().set_cell(new_cell);
 
-        // Refresh the field residuals for the new geometry.
-        system.update_fields();
+        // Refresh system on the new geometry
+        system.update();
 
         Ok(())
     }

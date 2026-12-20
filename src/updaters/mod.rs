@@ -1,9 +1,9 @@
 //! Individual numerical steps. The caller chooses the order and number of steps.
 mod cell;
-mod field;
+mod euler;
 
 pub use cell::CellUpdater;
-pub use field::FieldUpdater;
+pub use euler::EulerFieldUpdater;
 
 use crate::system::System;
 

@@ -3,25 +3,25 @@ use pyo3::prelude::*;
 use super::system::PySystem;
 use crate::{
     impl_py_conversions,
-    updaters::{CellUpdater, FieldUpdater, SystemUpdater},
+    updaters::{CellUpdater, EulerFieldUpdater, SystemUpdater},
 };
 
-#[pyclass(name = "FieldUpdater", module = "pynoodle._core")]
-pub struct PyFieldUpdater(FieldUpdater);
+#[pyclass(name = "EulerFieldUpdater", module = "pynoodle._core")]
+pub struct PyEulerFieldUpdater(EulerFieldUpdater);
 
-impl_py_conversions!(FieldUpdater, PyFieldUpdater);
+impl_py_conversions!(EulerFieldUpdater, PyEulerFieldUpdater);
 
 #[pymethods]
-impl PyFieldUpdater {
+impl PyEulerFieldUpdater {
     #[new]
-    fn __new__(system: PyRef<'_, PySystem>, step_size: f64) -> Self {
-        let updater = FieldUpdater::new(&system.0, step_size);
+    fn __new__(step_size: f64) -> Self {
+        let updater = EulerFieldUpdater::new(step_size);
         Self(updater)
     }
 
     fn __repr__(&self) -> String {
         let step_size = self.0.step_size;
-        format!("FieldUpdater(step_size={step_size:.3})")
+        format!("EulerFieldUpdater(step_size={step_size:.3})")
     }
 
     #[getter]
@@ -29,7 +29,7 @@ impl PyFieldUpdater {
         self.0.step_size
     }
 
-    /// Advance the fields and residuals, leaving stress unchanged.
+    /// Advance the fields by explicit Euler, then refresh residuals and stress.
     fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
         let system = &mut system.borrow_mut().0;
         self.0.step(system)?;
@@ -60,7 +60,7 @@ impl PyCellUpdater {
         self.0.step_size()
     }
 
-    /// Use the cached stress to update the cell, then refresh field residuals.
+    /// Compute stress, move the cell, then refresh residuals and stress.
     fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
         let system = &mut system.borrow_mut().0;
         self.0.step(system)?;

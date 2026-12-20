@@ -2,7 +2,7 @@ from pynoodle._core import (
     Block,
     CellUpdater,
     CubicCell,
-    FieldUpdater,
+    EulerFieldUpdater,
     Hexagonal2DCell,
     Hexagonal3DCell,
     LamellarCell,
@@ -45,7 +45,7 @@ __all__ = [
     "MonoclinicCell",
     "TriclinicCell",
     "System",
-    "FieldUpdater",
+    "EulerFieldUpdater",
     "CellUpdater",
     "SystemBuilder",
 ]
