@@ -3,7 +3,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from pynoodle import CellUpdater, EulerFieldUpdater, System
+from pynoodle import CellUpdater, Domain, EulerFieldUpdater, Mixture, System
 from pynoodle.simulation import SCFT, SCFTOptions, SCFTState
 
 
@@ -55,8 +55,9 @@ class TestSCFTState:
 class TestSCFT:
     @pytest.fixture
     def simple_system(self, mesh_1d, lamellar_cell, diblock_polymer):
-        system = System(mesh=mesh_1d, cell=lamellar_cell, species=[diblock_polymer])
-        system.set_interaction(0, 1, 0.5)
+        mixture = Mixture([diblock_polymer])
+        mixture.set_interaction(0, 1, 0.5)
+        system = System(Domain(mesh_1d, lamellar_cell), mixture)
         system.sample_fields(scale=0.01, seed=42)
         return system
 

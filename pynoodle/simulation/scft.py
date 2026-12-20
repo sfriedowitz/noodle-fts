@@ -94,7 +94,10 @@ class SCFT:
         options: Configuration options (uses defaults if not provided)
 
     Example:
-        >>> system = System(mesh, cell, species)
+        >>> from pynoodle import Domain, Mixture
+        >>> mixture = Mixture(species)
+        >>> mixture.set_interaction(0, 1, 0.25)
+        >>> system = System(Domain(mesh, cell), mixture)
         >>> options = SCFTOptions(
         ...     field_step_size=0.1,
         ...     cell_step_size=0.1,

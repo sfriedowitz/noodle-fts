@@ -5,8 +5,10 @@ from matplotlib.collections import QuadMesh
 from matplotlib.figure import Figure
 
 from pynoodle import (
+    Domain,
     Hexagonal2DCell,
     Mesh,
+    Mixture,
     Monomer,
     ObliqueCell,
     Point,
@@ -26,7 +28,7 @@ def ax() -> Axes:
 @pytest.fixture
 def system_1d(mesh_1d, lamellar_cell) -> System:
     species: list[Species] = [Point(Monomer(mid, 1.0), phi=0.5) for mid in (2, 7)]
-    system = System(mesh_1d, lamellar_cell, species)
+    system = System(Domain(mesh_1d, lamellar_cell), Mixture(species))
     system.sample_fields(seed=4)
     system.update()
     return system
@@ -63,7 +65,7 @@ def test_plot_1d_rejects_invalid_selection(system_1d, monomers):
 
 
 def test_plot_1d_rejects_2d_system(mesh_2d, diblock_polymer):
-    system = System(mesh_2d, SquareCell(4.0), [diblock_polymer])
+    system = System(Domain(mesh_2d, SquareCell(4.0)), Mixture([diblock_polymer]))
     with pytest.raises(ValueError, match="1D"):
         plot_1d(system)
 
@@ -78,7 +80,7 @@ def test_plot_1d_rejects_2d_system(mesh_2d, diblock_polymer):
     ],
 )
 def test_plot_2d_cartesian_geometry_and_periodic_edges(cell, a, b, ax: Axes):
-    system = System(Mesh(8, 12), cell, [Point(Monomer(7, 1), 1)])
+    system = System(Domain(Mesh(8, 12), cell), Mixture([Point(Monomer(7, 1), 1)]))
     values = np.arange(96, dtype=float).reshape(8, 12) / 96
     system.set_concentration(7, values)
     plot_2d(system, 7, ax=ax)
@@ -98,7 +100,7 @@ def test_plot_2d_cartesian_geometry_and_periodic_edges(cell, a, b, ax: Axes):
 
 
 def test_plot_2d_selects_one_field(mesh_2d, diblock_polymer, ax: Axes):
-    system = System(mesh_2d, SquareCell(2), [diblock_polymer])
+    system = System(Domain(mesh_2d, SquareCell(2)), Mixture([diblock_polymer]))
     system.sample_fields(seed=4)
     assert plot_2d(system, 1, field=True, ax=ax) is ax
     (image,) = ax.collections

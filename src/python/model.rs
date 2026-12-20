@@ -2,7 +2,7 @@ use pyo3::prelude::*;
 
 use crate::{
     impl_py_conversions,
-    model::{AnySpecies, Block, Monomer, Point, Polymer, Species},
+    model::{AnySpecies, Block, Interaction, Mixture, Monomer, Point, Polymer, Species},
 };
 
 #[pyclass(name = "Monomer", module = "pynoodle._core", frozen)]
@@ -148,5 +148,71 @@ impl PyPolymer {
             // Should not be reachable
             _ => panic!("PyPolymer does not contain a Polymer species"),
         }
+    }
+}
+
+#[pyclass(name = "Interaction", module = "pynoodle._core")]
+#[derive(Clone)]
+pub struct PyInteraction(Interaction);
+
+impl_py_conversions!(Interaction, PyInteraction);
+
+#[pymethods]
+impl PyInteraction {
+    #[new]
+    fn __new__() -> Self {
+        Self(Interaction::new())
+    }
+
+    fn set_chi(&mut self, i: usize, j: usize, chi: f64) {
+        self.0.set_chi(i, j, chi);
+    }
+
+    #[getter]
+    fn pairs(&self) -> std::collections::HashMap<(usize, usize), f64> {
+        self.0.pairs().clone()
+    }
+}
+
+#[pyclass(name = "Mixture", module = "pynoodle._core")]
+#[derive(Clone)]
+pub struct PyMixture(Mixture);
+
+impl_py_conversions!(Mixture, PyMixture);
+
+#[pymethods]
+impl PyMixture {
+    #[new]
+    #[pyo3(signature = (species, interaction=None))]
+    fn __new__(species: Vec<PySpecies>, interaction: Option<PyInteraction>) -> Self {
+        let mut mixture = Mixture::new(species.into_iter().map(Into::into).collect());
+        if let Some(interaction) = interaction {
+            mixture.interaction = interaction.into();
+        }
+        Self(mixture)
+    }
+
+    fn set_interaction(&mut self, i: usize, j: usize, chi: f64) {
+        self.0.interaction.set_chi(i, j, chi);
+    }
+
+    #[getter]
+    fn species(&self) -> Vec<PySpecies> {
+        self.0.species.iter().cloned().map(Into::into).collect()
+    }
+
+    #[getter]
+    fn monomers(&self) -> std::collections::HashMap<usize, PyMonomer> {
+        self.0.monomers.iter().map(|(&id, &m)| (id, m.into())).collect()
+    }
+
+    #[getter]
+    fn monomer_fractions(&self) -> std::collections::HashMap<usize, f64> {
+        self.0.monomer_fractions()
+    }
+
+    #[getter]
+    fn pairs(&self) -> std::collections::HashMap<(usize, usize), f64> {
+        self.0.interaction.pairs().clone()
     }
 }

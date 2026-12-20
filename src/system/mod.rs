@@ -6,7 +6,7 @@ use ndarray::Array2;
 use rand::{Rng, distr::Distribution};
 
 use crate::{
-    domain::{Domain, Mesh, UnitCell},
+    domain::Domain,
     model::{AnySpecies, Interaction, Mixture, Monomer, Species},
     numerics::{FieldOps, RField, RFieldView},
     solvers::MixtureSolver,
@@ -26,12 +26,11 @@ pub struct System {
 }
 
 impl System {
-    pub fn new(mesh: Mesh, cell: UnitCell, species: Vec<AnySpecies>) -> crate::Result<Self> {
-        let domain = Domain::new(mesh, cell)?;
-        let mixture = Mixture::new(species);
+    pub fn new(domain: Domain, mixture: Mixture) -> Self {
+        let mesh = domain.mesh();
         let solver = MixtureSolver::new(mesh, &mixture);
         let fields = solver.concentrations().clone();
-        Ok(Self {
+        Self {
             domain,
             mixture,
             solver,
@@ -39,7 +38,7 @@ impl System {
             potentials: fields.clone(),
             fields,
             incompressibility: RField::zeros(mesh),
-        })
+        }
     }
 
     pub fn nmonomer(&self) -> usize {
@@ -66,12 +65,8 @@ impl System {
         &mut self.domain
     }
 
-    pub fn interaction(&self) -> &Interaction {
-        &self.mixture.interaction
-    }
-
-    pub fn interaction_mut(&mut self) -> &mut Interaction {
-        &mut self.mixture.interaction
+    pub fn mixture(&self) -> &Mixture {
+        &self.mixture
     }
 
     pub fn fields(&self) -> &HashMap<usize, RField> {
@@ -173,7 +168,7 @@ impl System {
     fn interaction_energy(&self) -> f64 {
         let concentrations = self.concentrations();
         let mut energy = 0.0;
-        for ((i, j), chi_ij) in self.interaction().pairs() {
+        for ((i, j), chi_ij) in self.mixture.interaction.pairs() {
             if let Some(conc_i) = concentrations.get(i)
                 && let Some(conc_j) = concentrations.get(j)
             {
@@ -187,7 +182,7 @@ impl System {
     fn interaction_energy_bulk(&self) -> f64 {
         let concentrations = self.monomer_fractions();
         let mut energy = 0.0;
-        for ((i, j), chi_ij) in self.interaction().pairs() {
+        for ((i, j), chi_ij) in self.mixture.interaction.pairs() {
             if let Some(conc_i) = concentrations.get(i)
                 && let Some(conc_j) = concentrations.get(j)
             {
@@ -374,8 +369,10 @@ mod tests {
         let a = Point::new(Monomer::new(3, 1.0), 0.75);
         let b = Point::new(Monomer::new(9, 1.0), 0.25);
         let cell = UnitCell::lamellar(10.0).unwrap();
-        let mut system = System::new(Mesh::One(10), cell, vec![a.into(), b.into()]).unwrap();
-        system.interaction_mut().set_chi(3, 9, 2.0);
+        let domain = Domain::new(Mesh::One(10), cell).unwrap();
+        let mut mixture = Mixture::new(vec![a.into(), b.into()]);
+        mixture.interaction.set_chi(3, 9, 2.0);
+        let mut system = System::new(domain, mixture);
         system.update();
 
         assert_approx_eq!(f64, system.interaction_energy(), 0.375);
@@ -398,8 +395,10 @@ mod tests {
         let species: Vec<AnySpecies> = vec![polymer.into(), point.into()];
 
         // When: System initialized with zero fields (concentration is equal to bulk values)
-        let mut system = System::new(mesh, cell, species).unwrap();
-        system.interaction_mut().set_chi(0, 1, 0.25);
+        let domain = Domain::new(mesh, cell).unwrap();
+        let mut mixture = Mixture::new(species);
+        mixture.interaction.set_chi(0, 1, 0.25);
+        let mut system = System::new(domain, mixture);
         system.update();
 
         // Then: Free energy should be equal to its bulk value
@@ -415,8 +414,10 @@ mod tests {
         let polymer = Polymer::new(vec![a, b], 50, 0.6);
         let solvent = Point::new(Monomer::new(2, 0.5), 0.4);
         let cell = UnitCell::lamellar(8.0).unwrap();
-        let mut system = System::new(Mesh::One(32), cell, vec![polymer.into(), solvent.into()]).unwrap();
-        system.interaction_mut().set_chi(0, 1, 1.0);
+        let domain = Domain::new(Mesh::One(32), cell).unwrap();
+        let mut mixture = Mixture::new(vec![polymer.into(), solvent.into()]);
+        mixture.interaction.set_chi(0, 1, 1.0);
+        let mut system = System::new(domain, mixture);
         system.update();
 
         assert_approx_eq!(
@@ -441,8 +442,10 @@ mod tests {
         let species: Vec<AnySpecies> = vec![polymer.into(), point.into()];
 
         // When: System initialized with zero fields (homogeneous state)
-        let mut system = System::new(mesh, cell, species).unwrap();
-        system.interaction_mut().set_chi(0, 1, 0.25);
+        let domain = Domain::new(mesh, cell).unwrap();
+        let mut mixture = Mixture::new(species);
+        mixture.interaction.set_chi(0, 1, 0.25);
+        let mut system = System::new(domain, mixture);
         system.update();
 
         // Then: Stress should be computable
@@ -464,7 +467,8 @@ mod tests {
         let species: Vec<AnySpecies> = vec![polymer.into()];
 
         // When: System initialized and solved
-        let mut system = System::new(mesh, cell, species).unwrap();
+        let domain = Domain::new(mesh, cell).unwrap();
+        let mut system = System::new(domain, Mixture::new(species));
         system.update();
 
         // Then: Should compute stress
@@ -483,7 +487,8 @@ mod tests {
         let species: Vec<AnySpecies> = vec![polymer.into()];
 
         // When: 2D system
-        let mut system = System::new(mesh, cell, species).unwrap();
+        let domain = Domain::new(mesh, cell).unwrap();
+        let mut system = System::new(domain, Mixture::new(species));
         system.update();
 
         // Then: Should return 2x2 stress tensor
@@ -507,7 +512,8 @@ mod tests {
         let species: Vec<AnySpecies> = vec![point.into()];
 
         // When: System with only point particles
-        let mut system = System::new(mesh, cell, species).unwrap();
+        let domain = Domain::new(mesh, cell).unwrap();
+        let mut system = System::new(domain, Mixture::new(species));
         system.update();
 
         assert_eq!(system.stress()[[0, 0]], 0.0);

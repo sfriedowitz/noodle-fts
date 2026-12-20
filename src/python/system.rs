@@ -4,8 +4,8 @@ use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use rand::{SeedableRng, rngs::SmallRng};
 
 use super::{
-    domain::{PyMesh, PyUnitCell},
-    model::PySpecies,
+    domain::{PyDomain, PyMesh, PyUnitCell},
+    model::PyMixture,
 };
 use crate::{impl_py_conversions, system::System};
 
@@ -17,13 +17,18 @@ impl_py_conversions!(System, PySystem);
 #[pymethods]
 impl PySystem {
     #[new]
-    fn __new__(mesh: PyMesh, cell: PyUnitCell, species: Vec<PySpecies>) -> PyResult<Self> {
-        let system = System::new(
-            mesh.into(),
-            cell.into(),
-            species.into_iter().map(|s| s.into()).collect(),
-        )?;
-        Ok(Self(system))
+    fn __new__(domain: PyDomain, mixture: PyMixture) -> Self {
+        Self(System::new(domain.into(), mixture.into()))
+    }
+
+    #[getter]
+    fn domain(&self) -> PyDomain {
+        self.0.domain().clone().into()
+    }
+
+    #[getter]
+    fn mixture(&self) -> PyMixture {
+        self.0.mixture().clone().into()
     }
 
     fn __repr__(&self) -> String {
@@ -67,10 +72,6 @@ impl PySystem {
 
     fn get_stress_error(&self) -> f64 {
         self.0.stress_error()
-    }
-
-    fn set_interaction(&mut self, i: usize, j: usize, chi: f64) {
-        self.0.interaction_mut().set_chi(i, j, chi)
     }
 
     fn get_fields<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {

@@ -15,6 +15,8 @@ pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<model::PySpecies>()?;
     m.add_class::<model::PyPoint>()?;
     m.add_class::<model::PyPolymer>()?;
+    m.add_class::<model::PyInteraction>()?;
+    m.add_class::<model::PyMixture>()?;
     // Domain
     m.add_class::<domain::PyMesh>()?;
     m.add_class::<domain::PyUnitCell>()?;
@@ -30,6 +32,7 @@ pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<domain::PyHexagonal3DCell>()?;
     m.add_class::<domain::PyMonoclinicCell>()?;
     m.add_class::<domain::PyTriclinicCell>()?;
+    m.add_class::<domain::PyDomain>()?;
     // System
     m.add_class::<system::PySystem>()?;
     m.add_class::<updaters::PyEulerFieldUpdater>()?;

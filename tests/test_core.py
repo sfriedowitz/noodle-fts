@@ -4,10 +4,13 @@ import pytest
 from pynoodle import (
     Block,
     CubicCell,
+    Domain,
     Hexagonal2DCell,
     Hexagonal3DCell,
+    Interaction,
     LamellarCell,
     Mesh,
+    Mixture,
     MonoclinicCell,
     Monomer,
     ObliqueCell,
@@ -175,7 +178,7 @@ class TestSystem:
     def test_creation(
         self, mesh_1d: Mesh, lamellar_cell: LamellarCell, diblock_polymer: Polymer
     ) -> None:
-        system = System(mesh=mesh_1d, cell=lamellar_cell, species=[diblock_polymer])
+        system = System(Domain(mesh_1d, lamellar_cell), Mixture([diblock_polymer]))
         assert system.nmonomer == 2
         assert system.nspecies == 1
         assert system.mesh.ndim == 1
@@ -187,7 +190,7 @@ class TestSystem:
         lamellar_cell: LamellarCell,
         diblock_polymer: Polymer,
     ) -> None:
-        system = System(mesh=mesh_1d, cell=lamellar_cell, species=[diblock_polymer])
+        system = System(Domain(mesh_1d, lamellar_cell), Mixture([diblock_polymer]))
 
         fields = system.get_fields()
         concentrations = system.get_concentrations()
@@ -198,14 +201,28 @@ class TestSystem:
         for field in fields.values():
             assert field.shape == (32,)
 
-    def test_set_interaction(
-        self,
-        mesh_1d: Mesh,
-        lamellar_cell: LamellarCell,
-        diblock_polymer: Polymer,
-    ) -> None:
-        system = System(mesh=mesh_1d, cell=lamellar_cell, species=[diblock_polymer])
-        system.set_interaction(0, 1, 0.5)
+    def test_domain_rejects_mismatched_dimensions(self, mesh_1d):
+        with pytest.raises(RuntimeError, match="dimension mismatch"):
+            Domain(mesh_1d, SquareCell(4.0))
+
+    def test_interactions_are_copied_at_construction(self, mesh_1d, lamellar_cell):
+        domain = Domain(mesh=mesh_1d, cell=lamellar_cell)
+        species = [Point(Monomer(3, 1.0), 0.75), Point(Monomer(9, 1.0), 0.25)]
+        interaction = Interaction()
+        interaction.set_chi(3, 9, 2.0)
+        mixture = Mixture(species, interaction=interaction)
+        interaction.set_chi(3, 9, 0.0)
+        system = System(domain=domain, mixture=mixture)
+
+        mixture.set_interaction(9, 3, 0.0)
+        reference = System(domain, mixture)
+        assert system.mixture.pairs == {(3, 9): 2.0, (9, 3): 2.0}
+        assert system.mixture.monomer_fractions == pytest.approx({3: 0.75, 9: 0.25})
+        assert system.get_free_energy_bulk() - reference.get_free_energy_bulk() == pytest.approx(
+            2.0 * 0.75 * 0.25
+        )
+        assert isinstance(system.domain.cell, LamellarCell)
+        assert system.domain.mesh.dimensions == mesh_1d.dimensions
 
     def test_sample_fields(
         self,
@@ -213,7 +230,7 @@ class TestSystem:
         lamellar_cell: LamellarCell,
         diblock_polymer: Polymer,
     ) -> None:
-        system = System(mesh=mesh_1d, cell=lamellar_cell, species=[diblock_polymer])
+        system = System(Domain(mesh_1d, lamellar_cell), Mixture([diblock_polymer]))
 
         system.sample_fields(scale=0.1, seed=42)
 

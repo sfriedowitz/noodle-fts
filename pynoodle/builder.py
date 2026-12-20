@@ -1,10 +1,12 @@
 from pynoodle import (
     Block,
     CubicCell,
+    Domain,
     Hexagonal2DCell,
     Hexagonal3DCell,
     LamellarCell,
     Mesh,
+    Mixture,
     MonoclinicCell,
     Monomer,
     ObliqueCell,
@@ -154,22 +156,14 @@ class SystemBuilder:
                 raise ValueError(msg)
 
     @staticmethod
-    def build_system(config: SystemConfig) -> System:
-        """Build a System from configuration.
+    def build_domain(config: SystemConfig) -> Domain:
+        """Build the mesh and unit cell together."""
+        return Domain(SystemBuilder.build_mesh(config.mesh), SystemBuilder.build_cell(config.cell))
 
-        Args:
-            config: System configuration
-
-        Returns:
-            System instance with all interactions set
-        """
-        # Build monomers
+    @staticmethod
+    def build_mixture(config: SystemConfig) -> Mixture:
+        """Build the species and configure their interactions."""
         monomers = {m.id: SystemBuilder.build_monomer(m) for m in config.monomers}
-
-        # Build domain
-        mesh = SystemBuilder.build_mesh(config.mesh)
-        cell = SystemBuilder.build_cell(config.cell)
-
         # Build species
         species: list[Species] = []
         for spec in config.species:
@@ -178,11 +172,12 @@ class SystemBuilder:
             elif isinstance(spec, PolymerConfig):
                 species.append(SystemBuilder.build_polymer(spec, monomers))
 
-        # Create system
-        system = System(mesh=mesh, cell=cell, species=species)
-
-        # Set interactions
+        mixture = Mixture(species)
         for interaction in config.interactions:
-            system.set_interaction(interaction.i, interaction.j, interaction.chi)
+            mixture.set_interaction(interaction.i, interaction.j, interaction.chi)
+        return mixture
 
-        return system
+    @staticmethod
+    def build_system(config: SystemConfig) -> System:
+        """Build a system from the configured domain and mixture."""
+        return System(SystemBuilder.build_domain(config), SystemBuilder.build_mixture(config))

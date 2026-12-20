@@ -2,7 +2,7 @@ use numpy::{PyArray1, PyArray2, ToPyArray};
 use pyo3::{PyClass, exceptions::PyValueError, prelude::*, types::PyTuple};
 
 use crate::{
-    domain::{CellLattice, Mesh, UnitCell},
+    domain::{CellLattice, Domain, Mesh, UnitCell},
     impl_py_conversions,
 };
 
@@ -276,5 +276,34 @@ impl PyTriclinicCell {
         let cell = UnitCell::triclinic(a, b, c, alpha, beta, gamma)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
+    }
+}
+
+#[pyclass(name = "Domain", module = "pynoodle._core", frozen)]
+#[derive(Clone)]
+pub struct PyDomain(Domain);
+
+impl_py_conversions!(Domain, PyDomain);
+
+#[pymethods]
+impl PyDomain {
+    #[new]
+    fn __new__(mesh: PyMesh, cell: PyUnitCell) -> PyResult<Self> {
+        Ok(Self(Domain::new(mesh.into(), cell.into())?))
+    }
+
+    #[getter]
+    fn mesh(&self) -> PyMesh {
+        self.0.mesh().into()
+    }
+
+    #[getter]
+    fn cell(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        PyUnitCell::from(self.0.cell().clone()).into_subclass(py)
+    }
+
+    #[getter]
+    fn ndim(&self) -> usize {
+        self.0.ndim()
     }
 }

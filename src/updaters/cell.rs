@@ -129,8 +129,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        domain::{CellLattice, Mesh},
-        model::{Block, Monomer, Polymer},
+        domain::{CellLattice, Domain, Mesh},
+        model::{Block, Mixture, Monomer, Polymer},
         updaters::SystemUpdater,
     };
 
@@ -146,7 +146,8 @@ mod tests {
 
         let polymer = Polymer::new(vec![block_a, block_b], 100, 1.0);
 
-        System::new(mesh, cell, vec![polymer.into()]).unwrap()
+        let domain = Domain::new(mesh, cell).unwrap();
+        System::new(domain, Mixture::new(vec![polymer.into()]))
     }
 
     #[test]

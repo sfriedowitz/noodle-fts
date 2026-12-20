@@ -5,7 +5,7 @@ use crate::model::species::Species;
 use super::{AnySpecies, Interaction, Monomer};
 
 /// Composition and interactions shared by simulations of the same mixture.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Mixture {
     pub species: Vec<AnySpecies>,
     pub monomers: HashMap<usize, Monomer>,
