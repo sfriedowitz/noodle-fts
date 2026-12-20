@@ -68,20 +68,9 @@ impl SolverOps for PointSolver {
         concentration.mapv_inplace(|conc| prefactor * conc);
     }
 
-    fn solve_stress(&mut self, domain: &Domain) {
-        let volume = domain.cell().volume();
-
-        // Point particles contribute only translational entropy stress
-        // σ_trans = -(φ/V) δ_ij (diagonal, isotropic pressure)
-        let phi = self.species.phi();
-        let pressure = -phi / volume;
-
-        // Fill stress matrix (diagonal only for isotropic pressure)
+    fn solve_stress(&mut self, _domain: &Domain) {
+        // The normalized point partition sum has no explicit cell dependence.
         self.stress.fill(0.0);
-        let ndim = domain.mesh().ndim();
-        for i in 0..ndim {
-            self.stress[[i, i]] = pressure;
-        }
     }
 }
 

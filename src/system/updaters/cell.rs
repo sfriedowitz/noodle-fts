@@ -14,7 +14,7 @@ use crate::{
 /// J[i,j,k] ≈ (h(params + δe_k) - h(params)) / δ
 ///
 /// The Jacobian is then used to project stress gradients to parameter space via:
-/// grad_params[k] = Σ_{i,j} J[i,j,k] * stress[i,j]
+/// grad_params[k] = Σ_{i,j} J[i,j,k] * (σ h^-T)[i,j]
 #[derive(Debug, Clone)]
 pub struct CellJacobian {
     epsilon: f64,
@@ -59,6 +59,12 @@ impl CellJacobian {
         Ok(jacobian)
     }
 
+    pub(crate) fn gradient(&self, cell: &UnitCell, stress: &Array2<f64>) -> crate::Result<Array1<f64>> {
+        // Strain is dh h^-1, so df/dh = stress h^-T.
+        let dh = stress.dot(&cell.shape_inv().t());
+        Ok(self.project_stress(&self.compute(cell)?, &dh))
+    }
+
     /// Project stress tensor to parameter gradient via tensor contraction.
     ///
     /// Computes: grad_params[k] = Σ_{i,j} J[i,j,k] * stress[i,j]
@@ -94,12 +100,12 @@ impl CellJacobian {
 ///
 /// This updater implements a damped gradient descent algorithm (Parrinello-Rahman style)
 /// to optimize unit cell parameters based on the stress tensor. The equilibrium condition
-/// is a stress-free crystal (stress tensor = 0).
+/// is zero gradient along each allowed cell parameter.
 ///
 /// The update rule uses finite difference Jacobian projection:
 /// 1. Compute J = ∂h/∂params using finite differences
-/// 2. Project stress: grad = J^T · σ
-/// 3. Update: params_new = params_old - step_size * grad
+/// 2. Project stress: grad = J^T · (σ h^-T)
+/// 3. Update: params_new = params_old - step_size * params_old² * grad
 #[derive(Debug, Clone)]
 pub struct CellUpdater {
     step_size: f64,
@@ -119,19 +125,16 @@ impl CellUpdater {
     }
 
     fn update_cell(&self, cell: &UnitCell, stress: &Array2<f64>) -> crate::Result<UnitCell> {
-        // 1. Compute Jacobian
-        let jacobian = self.jacobian.compute(cell)?;
+        let grad_params = self.jacobian.gradient(cell, stress)?;
 
-        // 2. Project stress to parameter gradient
-        let grad_params = self.jacobian.project_stress(&jacobian, stress);
+        // Update parameters (vectorized)
+        let mut new_parameters =
+            cell.parameters() - self.step_size * cell.parameters().mapv(|p| p * p) * grad_params;
 
-        // 3. Update parameters (vectorized)
-        let mut new_parameters = cell.parameters() - self.step_size * &grad_params;
-
-        // 4. Enforce bounds
+        // Enforce bounds
         Self::clamp_parameters(&mut new_parameters, cell.lattice());
 
-        // 5. Construct new cell
+        // Construct new cell
         UnitCell::new(cell.lattice(), new_parameters)
     }
 
@@ -345,7 +348,7 @@ mod tests {
 
     #[test]
     fn test_update_cell_lamellar() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::lamellar(10.0).unwrap();
         let stress = array![[2.0]]; // Positive stress → decrease a
 
@@ -359,7 +362,7 @@ mod tests {
 
     #[test]
     fn test_update_cell_square() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::square(10.0).unwrap();
         let stress = array![[1.0, 0.0], [0.0, 1.0]]; // Equal diagonal stress
 
@@ -368,14 +371,12 @@ mod tests {
         assert_eq!(new_cell.lattice(), CellLattice::Square);
         let a = new_cell.parameters()[0];
         // Jacobian: both diagonal elements contribute to 'a' parameter
-        // grad = σ[0,0] + σ[1,1] = 1.0 + 1.0 = 2.0
-        // a_new = 10 - 1.0 * 2.0 = 8.0
-        assert_approx_eq!(f64, a, 8.0, epsilon = 1e-5);
+        assert_approx_eq!(f64, a, 9.8, epsilon = 1e-5);
     }
 
     #[test]
     fn test_update_cell_rectangular() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::rectangular(10.0, 8.0).unwrap();
         let stress = array![[2.0, 0.0], [0.0, 1.0]]; // Different diagonal stresses
 
@@ -384,13 +385,13 @@ mod tests {
         assert_eq!(new_cell.lattice(), CellLattice::Rectangular);
         let values = new_cell.parameters();
         // Relaxed epsilon to account for finite difference numerical error
-        assert_approx_eq!(f64, values[0], 8.0, epsilon = 1e-5); // 10 - 2
-        assert_approx_eq!(f64, values[1], 7.0, epsilon = 1e-5); // 8 - 1
+        assert_approx_eq!(f64, values[0], 9.8, epsilon = 1e-5);
+        assert_approx_eq!(f64, values[1], 7.92, epsilon = 1e-5);
     }
 
     #[test]
     fn test_update_cell_cubic() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::cubic(10.0).unwrap();
         let stress = array![[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0]];
 
@@ -399,14 +400,12 @@ mod tests {
         assert_eq!(new_cell.lattice(), CellLattice::Cubic);
         let a = new_cell.parameters()[0];
         // Jacobian: all three diagonal elements contribute to 'a' parameter
-        // grad = σ[0,0] + σ[1,1] + σ[2,2] = 1.0 + 2.0 + 3.0 = 6.0
-        // a_new = 10 - 1.0 * 6.0 = 4.0
-        assert_approx_eq!(f64, a, 4.0, epsilon = 1e-5);
+        assert_approx_eq!(f64, a, 9.4, epsilon = 1e-5);
     }
 
     #[test]
     fn test_update_cell_orthorhombic() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::orthorhombic(10.0, 8.0, 6.0).unwrap();
         let stress = array![[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0]];
 
@@ -415,14 +414,14 @@ mod tests {
         assert_eq!(new_cell.lattice(), CellLattice::Orthorhombic);
         let values = new_cell.parameters();
         // Relaxed epsilon to account for finite difference numerical error
-        assert_approx_eq!(f64, values[0], 9.0, epsilon = 1e-5); // 10 - 1
-        assert_approx_eq!(f64, values[1], 6.0, epsilon = 1e-5); // 8 - 2
-        assert_approx_eq!(f64, values[2], 3.0, epsilon = 1e-5); // 6 - 3
+        assert_approx_eq!(f64, values[0], 9.9, epsilon = 1e-5);
+        assert_approx_eq!(f64, values[1], 7.84, epsilon = 1e-5);
+        assert_approx_eq!(f64, values[2], 5.82, epsilon = 1e-5);
     }
 
     #[test]
     fn test_hexagonal_cell_supported() {
-        let updater = CellUpdater::new(1.0);
+        let updater = CellUpdater::new(0.01);
         let cell = UnitCell::hexagonal_2d(10.0).unwrap();
         let stress = array![[1.0, 0.0], [0.0, 1.0]];
 

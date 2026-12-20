@@ -45,8 +45,8 @@ impl super::SystemUpdater for FieldUpdater {
                 .and(buffer)
                 .and(state.residual)
                 .for_each(|w, b, r| {
-                    *w += step_size * r;
                     *b = *w + 0.5 * step_size * r;
+                    *w += step_size * r;
                 })
         }
 

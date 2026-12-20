@@ -203,7 +203,7 @@ class System:
         """Calculate field error (L2 norm of field residuals)."""
         ...
     def get_stress_error(self) -> float:
-        """Calculate stress error (Frobenius norm of stress tensor)."""
+        """Calculate the norm of the stress projected onto the cell parameters."""
         ...
     def set_interaction(self, i: int, j: int, chi: float) -> None:
         """Set Flory-Huggins interaction parameter."""
@@ -216,6 +216,9 @@ class System:
         ...
     def get_stress(self) -> NDArray[np.floating]:
         """Get stress tensor."""
+        ...
+    def update(self) -> None:
+        """Refresh concentrations, residuals, and stress after assigning fields."""
         ...
     def set_field(self, id: int, field: NDArray[np.floating]) -> None:
         """Set field for a specific monomer."""

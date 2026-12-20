@@ -37,7 +37,7 @@ class SCFTState:
         elapsed: Time elapsed since start
         is_converged: Whether convergence criteria has been met
         field_error: Current field error
-        stress_error: Current stress tensor error (Frobenius norm)
+        stress_error: Norm of the cell parameter gradient
         free_energy: Current free energy
         free_energy_bulk: Current bulk free energy
     """
@@ -129,6 +129,7 @@ class SCFT:
         iterator = range(self.options.max_iterations)
         pbar = tqdm(iterator, desc="SCFT") if show_progress else iterator
 
+        self.system.update()
         for step in pbar:
             state = self._get_state(start, step)
 
@@ -136,7 +137,7 @@ class SCFT:
                 postfix = {"f": state.free_energy, "field_err": state.field_error}
                 if self.options.variable_cell:
                     postfix["stress_err"] = state.stress_error
-                pbar.set_postfix(postfix)
+                pbar.set_postfix(postfix)  # type: ignore
 
             if state.is_nan:
                 raise RuntimeError("System state contains NaN values -- breaking.")

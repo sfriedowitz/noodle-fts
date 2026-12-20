@@ -102,7 +102,7 @@ impl BlockSolver {
             ksq,
             self.block.segment_length,
             self.block.monomer.volume,
-            self.ds,
+            self.ds / self.block.monomer.volume,
         );
     }
 
@@ -133,17 +133,14 @@ impl BlockSolver {
         self.concentration *= prefactor * (self.ds / 3.0);
     }
 
-    pub fn update_stress(&mut self, domain: &Domain, phi: f64, partition: f64) {
-        // TODO: This may not be correct. Validate prefactors?
-        // TODO: Can any of this be done during propagator updates?
-        // TODO: Can we get rid of any extra allocations here?
-        let volume = domain.cell().volume();
-        let kvecs = domain.kvecs().dot(&domain.cell().metric_inv());
+    pub fn update_stress(&mut self, domain: &Domain, rho: f64, partition: f64) {
+        let kvecs = domain.kvecs().dot(&domain.cell().shape_inv());
         let nk = kvecs.nrows();
 
-        // Prefactor: -(b²V_monomer φ) / (6V Q)
+        // Convert contour volume to repeat units and normalize both FFTs.
         let b_sq = self.block.segment_length * self.block.segment_length;
-        let prefactor = -(phi * b_sq * self.block.monomer.volume) / (6.0 * volume * partition);
+        let prefactor =
+            -rho * b_sq / (3.0 * partition * self.block.monomer.volume * (self.mesh.size() as f64).powi(2));
 
         // Reuse FFT for transforming propagators
         let kmesh = self.mesh.kmesh();
@@ -174,6 +171,15 @@ impl BlockSolver {
             // Accumulate q_f * q_r† using iterator chaining
             for ((w, &qf), &qr) in weights.iter_mut().zip(qf_k.iter()).zip(qr_k.iter()) {
                 *w += coef * (qf * qr.conj()).re;
+            }
+        }
+
+        // Real FFT omits the conjugate partner except at DC and Nyquist.
+        let n = *self.mesh.dimensions().last().unwrap();
+        for (i, w) in weights.iter_mut().enumerate() {
+            let j = i % (n / 2 + 1);
+            if j != 0 && 2 * j != n {
+                *w *= 2.0;
             }
         }
 

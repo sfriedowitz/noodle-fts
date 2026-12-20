@@ -97,12 +97,12 @@ impl SpeciesDescription for Polymer {
     }
 
     fn monomer_fraction(&self, id: usize) -> f64 {
-        let total: f64 = self
-            .blocks
+        self.blocks
             .iter()
-            .map(|b| if b.monomer.id == id { 1.0 } else { 0.0 })
-            .sum();
-        total / self.nblock() as f64
+            .filter(|b| b.monomer.id == id)
+            .map(Block::volume)
+            .sum::<f64>()
+            / self.volume()
     }
 }
 

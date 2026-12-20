@@ -98,6 +98,11 @@ impl PySystem {
         self.0.stress().to_pyarray(py)
     }
 
+    /// Refresh concentrations, residuals, and stress after assigning fields.
+    fn update(&mut self) {
+        self.0.update();
+    }
+
     fn set_field(&mut self, id: usize, field: PyReadonlyArrayDyn<'_, f64>) -> PyResult<()> {
         let fview = field.as_array();
         ToPyResult(self.0.assign_field(id, fview)).into_py()

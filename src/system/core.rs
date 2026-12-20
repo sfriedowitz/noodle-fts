@@ -208,6 +208,10 @@ impl System {
     /// - Updating the system residuals based on the current fields and concentrations.
     /// - Updating the cached stress tensor.
     pub fn update(&mut self) {
+        // Center fields before evaluating the partition functions.
+        for field in self.fields.values_mut() {
+            *field -= field.mean().unwrap();
+        }
         self.update_concentrations();
         self.update_potentials();
         self.update_incompressibility();
@@ -267,10 +271,6 @@ impl System {
             *residual -= field;
         }
 
-        // Mean-subtract fields and residuals (only closed ensemble)
-        for field in self.fields.values_mut() {
-            *field -= field.mean().unwrap();
-        }
         for residual in self.residuals.values_mut() {
             *residual -= residual.mean().unwrap();
         }
@@ -343,16 +343,15 @@ impl System {
             rsum += state.residual.fold(0.0, |acc, r| acc + r * r);
             wsum += state.field.fold(0.0, |acc, w| acc + w * w);
         }
-        (rsum / wsum).sqrt()
+        if rsum == 0.0 { 0.0 } else { (rsum / wsum).sqrt() }
     }
 
-    /// Return the stress error as the Frobenius norm of the stress tensor.
-    ///
-    /// The stress error is computed as sqrt(Σ σ_ij^2), which gives the
-    /// magnitude of the stress tensor. This value goes to zero when the
-    /// system reaches mechanical equilibrium (stress-free state).
+    /// Norm of the free energy gradient along the allowed cell parameters.
     pub fn stress_error(&self) -> f64 {
-        self.stress.fold(0.0, |acc, &s| acc + s * s).sqrt()
+        let gradient = super::cell::CellJacobian::new(1e-6)
+            .gradient(self.domain.cell(), &self.stress)
+            .unwrap();
+        gradient.dot(&gradient).sqrt()
     }
 }
 
@@ -405,6 +404,20 @@ mod tests {
         let f = system.free_energy();
         let f_bulk = system.free_energy_bulk();
         assert_approx_eq!(f64, f, f_bulk);
+    }
+
+    #[test]
+    fn test_bulk_free_energy_unequal_block_volumes() {
+        let a = Block::new(Monomer::new(0, 2.0), 10, 1.0);
+        let b = Block::new(Monomer::new(1, 1.0), 5, 1.0);
+        let polymer = Polymer::new(vec![a, b], 50, 0.6);
+        let solvent = Point::new(Monomer::new(2, 0.5), 0.4);
+        let cell = UnitCell::lamellar(8.0).unwrap();
+        let mut system = System::new(Mesh::One(32), cell, vec![polymer.into(), solvent.into()]).unwrap();
+        system.interaction_mut().set_chi(0, 1, 1.0);
+        system.update();
+
+        assert_approx_eq!(f64, system.free_energy_bulk(), system.free_energy(), epsilon = 1e-12);
     }
 
     #[test]
@@ -490,13 +503,6 @@ mod tests {
         let mut system = System::new(mesh, cell, species).unwrap();
         system.update();
 
-        // Then: Should compute stress from translational entropy
-        let stress = system.stress();
-        assert_eq!(stress.shape(), &[1, 1]);
-
-        // Point particle stress is -φ/V (isotropic pressure)
-        let volume = system.domain().cell().volume();
-        let expected = -0.5 / volume;
-        assert_approx_eq!(f64, stress[[0, 0]], expected, epsilon = 1e-10);
+        assert_eq!(system.stress()[[0, 0]], 0.0);
     }
 }

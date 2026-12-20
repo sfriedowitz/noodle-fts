@@ -110,13 +110,13 @@ impl SolverOps for PolymerSolver {
     }
 
     fn solve_stress(&mut self, domain: &crate::domain::Domain) {
-        let phi = self.species.phi();
+        let rho = self.species.phi() / self.species.volume();
         let partition = self.partition;
 
         // Accumulate stress from blocks
         self.stress.fill(0.0);
         for solver in self.block_solvers.iter_mut() {
-            solver.update_stress(domain, phi, partition);
+            solver.update_stress(domain, rho, partition);
             self.stress += solver.stress();
         }
     }
