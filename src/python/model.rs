@@ -1,8 +1,8 @@
 use pyo3::prelude::*;
 
 use crate::{
-    chem::{Block, Monomer, Point, Polymer, Species, SpeciesDescription},
     impl_py_conversions,
+    model::{AnySpecies, Block, Monomer, Point, Polymer, Species},
 };
 
 #[pyclass(name = "Monomer", module = "pynoodle._core", frozen)]
@@ -52,7 +52,7 @@ impl PyBlock {
         let id = self.0.monomer.id;
         let repeat_units = self.0.repeat_units;
         let segment_length = self.0.segment_length;
-        format!("Block(monomer={id}, repeats={repeat_units}, segment_length={segment_length})")
+        format!("Block(monomer={id}, repeat_units={repeat_units}, segment_length={segment_length})")
     }
 
     #[getter]
@@ -73,9 +73,9 @@ impl PyBlock {
 
 #[pyclass(name = "Species", module = "pynoodle._core", subclass, frozen)]
 #[derive(Clone)]
-pub struct PySpecies(Species);
+pub struct PySpecies(AnySpecies);
 
-impl_py_conversions!(Species, PySpecies);
+impl_py_conversions!(AnySpecies, PySpecies);
 
 #[pymethods]
 impl PySpecies {
@@ -83,11 +83,11 @@ impl PySpecies {
         let phi = self.0.phi();
         let volume = self.0.volume();
         match &self.0 {
-            Species::Point(point) => {
+            AnySpecies::Point(point) => {
                 let monomer_id = point.monomer.id;
                 format!("Point(monomer={monomer_id}, phi={phi:.2})")
             }
-            Species::Polymer(polymer) => {
+            AnySpecies::Polymer(polymer) => {
                 let nblocks = polymer.blocks.len();
                 format!("Polymer(blocks={nblocks}, phi={phi:.2}, volume={volume:.2})")
             }
@@ -121,7 +121,7 @@ pub struct PyPoint {}
 impl PyPoint {
     #[new]
     fn __new__(monomer: PyMonomer, phi: f64) -> (Self, PySpecies) {
-        let point: Species = Point::new(monomer.0, phi).into();
+        let point: AnySpecies = Point::new(monomer.0, phi).into();
         let base: PySpecies = point.into();
         (PyPoint {}, base)
     }
@@ -135,7 +135,7 @@ impl PyPolymer {
     #[new]
     fn __new__(blocks: Vec<PyBlock>, contour_steps: usize, phi: f64) -> (Self, PySpecies) {
         let blocks = blocks.into_iter().map(|b| b.into()).collect();
-        let polymer: Species = Polymer::new(blocks, contour_steps, phi).into();
+        let polymer: AnySpecies = Polymer::new(blocks, contour_steps, phi).into();
         let base: PySpecies = polymer.into();
         (PyPolymer {}, base)
     }
@@ -144,7 +144,7 @@ impl PyPolymer {
     fn blocks(self_: PyRef<'_, Self>) -> Vec<PyBlock> {
         let super_ = self_.as_ref();
         match &super_.0 {
-            Species::Polymer(polymer) => polymer.blocks.iter().cloned().map(|b| b.into()).collect(),
+            AnySpecies::Polymer(polymer) => polymer.blocks.iter().cloned().map(|b| b.into()).collect(),
             // Should not be reachable
             _ => panic!("PyPolymer does not contain a Polymer species"),
         }

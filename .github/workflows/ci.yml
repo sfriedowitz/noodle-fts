@@ -51,5 +51,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libopenblas-dev
       - run: pip install uv
       - run: uv sync
-      - run: uv run maturin develop
       - run: uv run pytest

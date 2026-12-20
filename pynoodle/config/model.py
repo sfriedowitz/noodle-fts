@@ -4,19 +4,19 @@ from typing import Annotated, Literal
 
 from pydantic import Field, NonNegativeInt, PositiveFloat, PositiveInt
 
-from pynoodle.configs.base import BaseNoodleModel
+from pynoodle.config.base import BaseConfig
 
 VolumeFraction = Annotated[float, Field(gt=0.0, le=1.0)]
 
 
-class MonomerConfig(BaseNoodleModel):
+class MonomerConfig(BaseConfig):
     """Configuration for a monomer type."""
 
     id: int = Field(ge=0)
     volume: PositiveFloat
 
 
-class BlockConfig(BaseNoodleModel):
+class BlockConfig(BaseConfig):
     """Configuration for a polymer block."""
 
     monomer_id: NonNegativeInt
@@ -24,7 +24,7 @@ class BlockConfig(BaseNoodleModel):
     segment_length: PositiveFloat
 
 
-class PointConfig(BaseNoodleModel):
+class PointConfig(BaseConfig):
     """Configuration for a point-like species."""
 
     type: Literal["point"] = "point"
@@ -32,7 +32,7 @@ class PointConfig(BaseNoodleModel):
     phi: VolumeFraction
 
 
-class PolymerConfig(BaseNoodleModel):
+class PolymerConfig(BaseConfig):
     """Configuration for a polymeric species."""
 
     type: Literal["polymer"] = "polymer"

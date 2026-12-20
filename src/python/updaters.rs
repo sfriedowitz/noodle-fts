@@ -1,0 +1,67 @@
+use pyo3::prelude::*;
+
+use super::system::PySystem;
+use crate::{
+    impl_py_conversions,
+    updaters::{CellUpdater, FieldUpdater, SystemUpdater},
+};
+
+#[pyclass(name = "FieldUpdater", module = "pynoodle._core")]
+pub struct PyFieldUpdater(FieldUpdater);
+
+impl_py_conversions!(FieldUpdater, PyFieldUpdater);
+
+#[pymethods]
+impl PyFieldUpdater {
+    #[new]
+    fn __new__(system: PyRef<'_, PySystem>, step_size: f64) -> Self {
+        let updater = FieldUpdater::new(&system.0, step_size);
+        Self(updater)
+    }
+
+    fn __repr__(&self) -> String {
+        let step_size = self.0.step_size;
+        format!("FieldUpdater(step_size={step_size:.3})")
+    }
+
+    #[getter]
+    fn step_size(&self) -> f64 {
+        self.0.step_size
+    }
+
+    fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
+        let system = &mut system.borrow_mut().0;
+        self.0.step(system)?;
+        Ok(())
+    }
+}
+
+#[pyclass(name = "CellUpdater", module = "pynoodle._core")]
+pub struct PyCellUpdater(CellUpdater);
+
+impl_py_conversions!(CellUpdater, PyCellUpdater);
+
+#[pymethods]
+impl PyCellUpdater {
+    #[new]
+    fn __new__(step_size: f64) -> Self {
+        let updater = CellUpdater::new(step_size);
+        Self(updater)
+    }
+
+    fn __repr__(&self) -> String {
+        let step_size = self.0.step_size();
+        format!("CellUpdater(step_size={step_size:.3})")
+    }
+
+    #[getter]
+    fn step_size(&self) -> f64 {
+        self.0.step_size()
+    }
+
+    fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
+        let system = &mut system.borrow_mut().0;
+        self.0.step(system)?;
+        Ok(())
+    }
+}

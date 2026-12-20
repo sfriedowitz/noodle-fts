@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from pynoodle import System, SystemBuilder
-from pynoodle.configs import (
+from pynoodle.config import (
     BlockConfig,
     InteractionConfig,
     LamellarCellConfig,

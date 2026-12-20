@@ -1,12 +1,5 @@
-from pynoodle.configs.base import BaseNoodleModel
-from pynoodle.configs.chem import (
-    BlockConfig,
-    MonomerConfig,
-    PointConfig,
-    PolymerConfig,
-    SpeciesConfig,
-)
-from pynoodle.configs.domain import (
+from pynoodle.config.base import BaseConfig
+from pynoodle.config.domain import (
     CubicCellConfig,
     Hexagonal2DCellConfig,
     Hexagonal3DCellConfig,
@@ -22,11 +15,18 @@ from pynoodle.configs.domain import (
     TriclinicCellConfig,
     UnitCellConfig,
 )
-from pynoodle.configs.system import InteractionConfig, SystemConfig
+from pynoodle.config.model import (
+    BlockConfig,
+    MonomerConfig,
+    PointConfig,
+    PolymerConfig,
+    SpeciesConfig,
+)
+from pynoodle.config.system import InteractionConfig, SystemConfig
 
 __all__ = [
     # Base
-    "BaseNoodleModel",
+    "BaseConfig",
     # Chemistry
     "MonomerConfig",
     "BlockConfig",

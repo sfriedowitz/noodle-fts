@@ -32,6 +32,7 @@ class TestMonomer:
     def test_repr(self, monomer_a: Monomer) -> None:
         assert "Monomer" in repr(monomer_a)
         assert "id=0" in repr(monomer_a)
+        assert "volume=" in repr(monomer_a)
 
 
 class TestBlock:
@@ -40,6 +41,7 @@ class TestBlock:
         assert b.monomer.id == monomer_a.id
         assert b.repeat_units == 10
         assert b.segment_length == 0.1
+        assert "repeat_units=10" in repr(b)
 
 
 class TestPoint:
@@ -57,6 +59,19 @@ class TestPolymer:
         assert poly.phi == 1.0
         assert len(poly.blocks) == 2
         assert len(poly.monomers) == 2
+
+    def test_unequal_monomer_volumes(self) -> None:
+        a = Monomer(id=3, volume=1.5)
+        b = Monomer(id=9, volume=0.5)
+        blocks = [
+            Block(monomer=a, repeat_units=4, segment_length=0.8),
+            Block(monomer=b, repeat_units=8, segment_length=1.2),
+        ]
+        polymer = Polymer(blocks=blocks, contour_steps=60, phi=0.75)
+        assert polymer.blocks[0].monomer.volume == 1.5
+        assert polymer.volume == 10.0
+        assert polymer.monomer_fraction(id=3) == pytest.approx(0.6)
+        assert polymer.monomer_fraction(id=9) == pytest.approx(0.4)
 
     def test_monomer_fraction(self, diblock_polymer: Polymer) -> None:
         frac_a = diblock_polymer.monomer_fraction(0)

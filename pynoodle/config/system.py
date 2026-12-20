@@ -1,11 +1,11 @@
 from pydantic import Field, NonNegativeInt, model_validator
 
-from pynoodle.configs.base import BaseNoodleModel
-from pynoodle.configs.chem import MonomerConfig, PointConfig, PolymerConfig, SpeciesConfig
-from pynoodle.configs.domain import MeshConfig, UnitCellConfig
+from pynoodle.config.base import BaseConfig
+from pynoodle.config.domain import MeshConfig, UnitCellConfig
+from pynoodle.config.model import MonomerConfig, PointConfig, PolymerConfig, SpeciesConfig
 
 
-class InteractionConfig(BaseNoodleModel):
+class InteractionConfig(BaseConfig):
     """Configuration for Flory-Huggins interaction parameters."""
 
     i: NonNegativeInt
@@ -13,7 +13,7 @@ class InteractionConfig(BaseNoodleModel):
     chi: float
 
 
-class SystemConfig(BaseNoodleModel):
+class SystemConfig(BaseConfig):
     """Configuration for a polymer field-theoretic system."""
 
     mesh: MeshConfig

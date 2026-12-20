@@ -4,9 +4,9 @@ use ndarray::Array2;
 
 use super::{BlockSolver, PropagatorDirection, SolverOps, StepMethod};
 use crate::{
-    chem::{Polymer, Species, SpeciesDescription},
     domain::{Domain, Mesh},
-    fields::RField,
+    model::{AnySpecies, Polymer, Species},
+    numerics::RField,
 };
 
 #[derive(Debug)]
@@ -53,7 +53,7 @@ impl PolymerSolver {
 }
 
 impl SolverOps for PolymerSolver {
-    fn species(&self) -> Species {
+    fn species(&self) -> AnySpecies {
         self.species.clone().into()
     }
 
@@ -130,8 +130,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        chem::{Block, Monomer},
         domain::{Domain, UnitCell},
+        model::{Block, Monomer},
     };
 
     #[test]

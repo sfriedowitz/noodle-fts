@@ -13,13 +13,14 @@ from pynoodle import (
     Polymer,
     RectangularCell,
     RhombohedralCell,
+    Species,
     SquareCell,
     System,
     TetragonalCell,
     TriclinicCell,
     UnitCell,
 )
-from pynoodle.configs import (
+from pynoodle.config import (
     BlockConfig,
     CubicCellConfig,
     Hexagonal2DCellConfig,
@@ -170,7 +171,7 @@ class SystemBuilder:
         cell = SystemBuilder.build_cell(config.cell)
 
         # Build species
-        species = []
+        species: list[Species] = []
         for spec in config.species:
             if isinstance(spec, PointConfig):
                 species.append(SystemBuilder.build_point(spec, monomers))

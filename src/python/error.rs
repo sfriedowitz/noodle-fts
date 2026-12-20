@@ -1,17 +1,9 @@
-use pyo3::{PyResult, exceptions::PyException};
+use pyo3::{PyErr, exceptions::PyRuntimeError};
 
-use crate::Result;
+use crate::Error;
 
-pub struct ToPyResult<T>(pub Result<T>);
-
-impl<T> From<ToPyResult<T>> for PyResult<T> {
-    fn from(v: ToPyResult<T>) -> Self {
-        v.0.map_err(|e| PyException::new_err(format!("{}", e)))
-    }
-}
-
-impl<T> ToPyResult<T> {
-    pub fn into_py(self) -> PyResult<T> {
-        self.into()
+impl From<Error> for PyErr {
+    fn from(err: Error) -> PyErr {
+        PyRuntimeError::new_err(format!("{}", err))
     }
 }

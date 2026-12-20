@@ -1,19 +1,20 @@
-mod chem;
 mod domain;
 mod error;
+mod model;
 mod system;
+mod updaters;
 mod utils;
 
 use pyo3::prelude::*;
 
 #[pymodule]
 pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    // Chem
-    m.add_class::<chem::PyMonomer>()?;
-    m.add_class::<chem::PyBlock>()?;
-    m.add_class::<chem::PySpecies>()?;
-    m.add_class::<chem::PyPoint>()?;
-    m.add_class::<chem::PyPolymer>()?;
+    // Model
+    m.add_class::<model::PyMonomer>()?;
+    m.add_class::<model::PyBlock>()?;
+    m.add_class::<model::PySpecies>()?;
+    m.add_class::<model::PyPoint>()?;
+    m.add_class::<model::PyPolymer>()?;
     // Domain
     m.add_class::<domain::PyMesh>()?;
     m.add_class::<domain::PyUnitCell>()?;
@@ -31,7 +32,7 @@ pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<domain::PyTriclinicCell>()?;
     // System
     m.add_class::<system::PySystem>()?;
-    m.add_class::<system::PyFieldUpdater>()?;
-    m.add_class::<system::PyCellUpdater>()?;
+    m.add_class::<updaters::PyFieldUpdater>()?;
+    m.add_class::<updaters::PyCellUpdater>()?;
     Ok(())
 }

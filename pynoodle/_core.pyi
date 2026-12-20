@@ -2,16 +2,16 @@ import numpy as np
 from numpy.typing import NDArray
 
 class Monomer:
-    """A monomer type with an ID and statistical segment size."""
+    """A monomer type with an ID and volume per repeat unit."""
 
-    def __init__(self, id: int, size: float) -> None: ...
+    def __init__(self, id: int, volume: float) -> None: ...
     @property
     def id(self) -> int:
         """Unique identifier for this monomer type."""
         ...
     @property
-    def size(self) -> float:
-        """Statistical segment size (Kuhn length)."""
+    def volume(self) -> float:
+        """Volume occupied by one repeat unit."""
         ...
 
 class Block:
@@ -28,7 +28,7 @@ class Block:
         ...
     @property
     def segment_length(self) -> float:
-        """Length of each segment along the polymer contour."""
+        """Statistical segment length per repeat unit."""
         ...
 
 class Species:
@@ -39,15 +39,15 @@ class Species:
         """Volume fraction of this species."""
         ...
     @property
-    def size(self) -> float:
-        """Total size of this species."""
+    def volume(self) -> float:
+        """Total volume of one molecule of this species."""
         ...
     @property
     def monomers(self) -> list[Monomer]:
         """Return a list of monomers in this species."""
         ...
-    def get_monomer_fraction(self, id: int) -> float:
-        """Get the fraction of this species composed of monomer with given id."""
+    def monomer_fraction(self, id: int) -> float:
+        """Fraction of the molecular volume occupied by the given monomer ID."""
         ...
 
 class Point(Species):
@@ -93,15 +93,15 @@ class UnitCell:
         """Unit cell volume."""
         ...
     @property
-    def parameters(self) -> NDArray[np.floating]:
+    def parameters(self) -> NDArray[np.float64]:
         """Cell parameters (lattice constants)."""
         ...
     @property
-    def shape(self) -> NDArray[np.floating]:
+    def shape(self) -> NDArray[np.float64]:
         """Shape matrix defining unit cell geometry."""
         ...
     @property
-    def metric(self) -> NDArray[np.floating]:
+    def metric(self) -> NDArray[np.float64]:
         """Metric tensor."""
         ...
 
@@ -208,22 +208,22 @@ class System:
     def set_interaction(self, i: int, j: int, chi: float) -> None:
         """Set Flory-Huggins interaction parameter."""
         ...
-    def get_fields(self) -> dict[int, NDArray[np.floating]]:
+    def get_fields(self) -> dict[int, NDArray[np.float64]]:
         """Get all fields indexed by monomer ID."""
         ...
-    def get_concentrations(self) -> dict[int, NDArray[np.floating]]:
+    def get_concentrations(self) -> dict[int, NDArray[np.float64]]:
         """Get all concentration fields indexed by monomer ID."""
         ...
-    def get_stress(self) -> NDArray[np.floating]:
+    def get_stress(self) -> NDArray[np.float64]:
         """Get stress tensor."""
         ...
     def update(self) -> None:
         """Refresh concentrations, residuals, and stress after assigning fields."""
         ...
-    def set_field(self, id: int, field: NDArray[np.floating]) -> None:
+    def set_field(self, id: int, field: NDArray[np.float64]) -> None:
         """Set field for a specific monomer."""
         ...
-    def set_concentration(self, id: int, concentration: NDArray[np.floating]) -> None:
+    def set_concentration(self, id: int, concentration: NDArray[np.float64]) -> None:
         """Set concentration field for a specific monomer."""
         ...
     def sample_fields(self, *, scale: float = 0.01, seed: int | None = None) -> None:

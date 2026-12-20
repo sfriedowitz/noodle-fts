@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pynoodle.configs import (
+from pynoodle.config import (
     CubicCellConfig,
     Hexagonal2DCellConfig,
     Hexagonal3DCellConfig,

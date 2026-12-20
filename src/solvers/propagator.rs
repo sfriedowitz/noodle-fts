@@ -1,6 +1,6 @@
 use crate::{
-    domain::{FFT, Mesh},
-    fields::{CField, FieldOps, RField},
+    domain::Mesh,
+    numerics::{CField, FFT, FieldOps, RField},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,19 +50,19 @@ impl PropagatorStep {
         field: &RField,
         ksq: &RField,
         segment_length: f64,
-        monomer_size: f64,
+        monomer_volume: f64,
         ds: f64,
     ) {
         let lw_coeff = ds / 2.0;
         let lk_coeff = ds * segment_length.powf(2.0) / 6.0;
 
         // Update w-operators:
-        // Full = exp(-w * size * ds / 2)
-        // Half = exp(-w * size * (ds / 2) / 2)
+        // Full = exp(-w * volume * ds / 2)
+        // Half = exp(-w * volume * (ds / 2) / 2)
         self.lw1
-            .zip_mut_with(field, |op, w| *op = (-lw_coeff * monomer_size * w).exp());
+            .zip_mut_with(field, |op, w| *op = (-lw_coeff * monomer_volume * w).exp());
         self.lw2
-            .zip_mut_with(field, |op, w| *op = (-lw_coeff * monomer_size * w / 2.0).exp());
+            .zip_mut_with(field, |op, w| *op = (-lw_coeff * monomer_volume * w / 2.0).exp());
 
         // Update k-operators:
         // Full = exp(-k^2 * b^2 * ds / 6)

@@ -1,7 +1,6 @@
 use numpy::{PyArray1, PyArray2, ToPyArray};
 use pyo3::{PyClass, exceptions::PyValueError, prelude::*, types::PyTuple};
 
-use super::error::ToPyResult;
 use crate::{
     domain::{CellLattice, Mesh, UnitCell},
     impl_py_conversions,
@@ -131,7 +130,7 @@ pub struct PyLamellarCell {}
 impl PyLamellarCell {
     #[new]
     fn __new__(a: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::lamellar(a)).into_py()?;
+        let cell = UnitCell::lamellar(a)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -144,7 +143,7 @@ pub struct PySquareCell {}
 impl PySquareCell {
     #[new]
     fn __new__(a: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::square(a)).into_py()?;
+        let cell = UnitCell::square(a)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -157,7 +156,7 @@ pub struct PyHexagonal2DCell {}
 impl PyHexagonal2DCell {
     #[new]
     fn __new__(a: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::hexagonal_2d(a)).into_py()?;
+        let cell = UnitCell::hexagonal_2d(a)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -170,7 +169,7 @@ pub struct PyCubicCell {}
 impl PyCubicCell {
     #[new]
     fn __new__(a: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::cubic(a)).into_py()?;
+        let cell = UnitCell::cubic(a)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -183,7 +182,7 @@ pub struct PyRectangularCell {}
 impl PyRectangularCell {
     #[new]
     fn __new__(a: f64, b: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::rectangular(a, b)).into_py()?;
+        let cell = UnitCell::rectangular(a, b)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -196,7 +195,7 @@ pub struct PyObliqueCell {}
 impl PyObliqueCell {
     #[new]
     fn __new__(a: f64, b: f64, gamma: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::oblique(a, b, gamma)).into_py()?;
+        let cell = UnitCell::oblique(a, b, gamma)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -209,7 +208,7 @@ pub struct PyTetragonalCell {}
 impl PyTetragonalCell {
     #[new]
     fn __new__(a: f64, c: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::tetragonal(a, c)).into_py()?;
+        let cell = UnitCell::tetragonal(a, c)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -222,7 +221,7 @@ pub struct PyOrthorhombicCell {}
 impl PyOrthorhombicCell {
     #[new]
     fn __new__(a: f64, b: f64, c: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::orthorhombic(a, b, c)).into_py()?;
+        let cell = UnitCell::orthorhombic(a, b, c)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -235,7 +234,7 @@ pub struct PyRhombohedralCell {}
 impl PyRhombohedralCell {
     #[new]
     fn __new__(a: f64, alpha: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::rhombohedral(a, alpha)).into_py()?;
+        let cell = UnitCell::rhombohedral(a, alpha)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -248,7 +247,7 @@ pub struct PyHexagonal3DCell {}
 impl PyHexagonal3DCell {
     #[new]
     fn __new__(a: f64, c: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::hexagonal_3d(a, c)).into_py()?;
+        let cell = UnitCell::hexagonal_3d(a, c)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -261,7 +260,7 @@ pub struct PyMonoclinicCell {}
 impl PyMonoclinicCell {
     #[new]
     fn __new__(a: f64, b: f64, c: f64, beta: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::monoclinic(a, b, c, beta)).into_py()?;
+        let cell = UnitCell::monoclinic(a, b, c, beta)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }
@@ -274,7 +273,7 @@ pub struct PyTriclinicCell {}
 impl PyTriclinicCell {
     #[new]
     fn __new__(a: f64, b: f64, c: f64, alpha: f64, beta: f64, gamma: f64) -> PyResult<(Self, PyUnitCell)> {
-        let cell = ToPyResult(UnitCell::triclinic(a, b, c, alpha, beta, gamma)).into_py()?;
+        let cell = UnitCell::triclinic(a, b, c, alpha, beta, gamma)?;
         let base: PyUnitCell = cell.into();
         Ok((Self {}, base))
     }

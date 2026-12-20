@@ -2,30 +2,30 @@ from typing import Literal
 
 from pydantic import Field, PositiveFloat, PositiveInt
 
-from pynoodle.configs.base import BaseNoodleModel
+from pynoodle.config.base import BaseConfig
 
 
-class MeshConfig(BaseNoodleModel):
+class MeshConfig(BaseConfig):
     """Configuration for spatial discretization mesh."""
 
     dimensions: list[PositiveInt] = Field(min_length=1, max_length=3)
 
 
-class LamellarCellConfig(BaseNoodleModel):
+class LamellarCellConfig(BaseConfig):
     """Configuration for 1D lamellar unit cell."""
 
     type: Literal["lamellar"] = "lamellar"
     a: PositiveFloat
 
 
-class SquareCellConfig(BaseNoodleModel):
+class SquareCellConfig(BaseConfig):
     """Configuration for 2D square unit cell."""
 
     type: Literal["square"] = "square"
     a: PositiveFloat
 
 
-class RectangularCellConfig(BaseNoodleModel):
+class RectangularCellConfig(BaseConfig):
     """Configuration for 2D rectangular unit cell."""
 
     type: Literal["rectangular"] = "rectangular"
@@ -33,14 +33,14 @@ class RectangularCellConfig(BaseNoodleModel):
     b: PositiveFloat
 
 
-class Hexagonal2DCellConfig(BaseNoodleModel):
+class Hexagonal2DCellConfig(BaseConfig):
     """Configuration for 2D hexagonal unit cell."""
 
     type: Literal["hexagonal2d"] = "hexagonal2d"
     a: PositiveFloat
 
 
-class ObliqueCellConfig(BaseNoodleModel):
+class ObliqueCellConfig(BaseConfig):
     """Configuration for 2D oblique unit cell."""
 
     type: Literal["oblique"] = "oblique"
@@ -49,14 +49,14 @@ class ObliqueCellConfig(BaseNoodleModel):
     gamma: PositiveFloat
 
 
-class CubicCellConfig(BaseNoodleModel):
+class CubicCellConfig(BaseConfig):
     """Configuration for 3D cubic unit cell."""
 
     type: Literal["cubic"] = "cubic"
     a: PositiveFloat
 
 
-class TetragonalCellConfig(BaseNoodleModel):
+class TetragonalCellConfig(BaseConfig):
     """Configuration for 3D tetragonal unit cell."""
 
     type: Literal["tetragonal"] = "tetragonal"
@@ -64,7 +64,7 @@ class TetragonalCellConfig(BaseNoodleModel):
     c: PositiveFloat
 
 
-class OrthorhombicCellConfig(BaseNoodleModel):
+class OrthorhombicCellConfig(BaseConfig):
     """Configuration for 3D orthorhombic unit cell."""
 
     type: Literal["orthorhombic"] = "orthorhombic"
@@ -73,7 +73,7 @@ class OrthorhombicCellConfig(BaseNoodleModel):
     c: PositiveFloat
 
 
-class RhombohedralCellConfig(BaseNoodleModel):
+class RhombohedralCellConfig(BaseConfig):
     """Configuration for 3D rhombohedral unit cell."""
 
     type: Literal["rhombohedral"] = "rhombohedral"
@@ -81,7 +81,7 @@ class RhombohedralCellConfig(BaseNoodleModel):
     alpha: PositiveFloat
 
 
-class Hexagonal3DCellConfig(BaseNoodleModel):
+class Hexagonal3DCellConfig(BaseConfig):
     """Configuration for 3D hexagonal unit cell."""
 
     type: Literal["hexagonal3d"] = "hexagonal3d"
@@ -89,7 +89,7 @@ class Hexagonal3DCellConfig(BaseNoodleModel):
     c: PositiveFloat
 
 
-class MonoclinicCellConfig(BaseNoodleModel):
+class MonoclinicCellConfig(BaseConfig):
     """Configuration for 3D monoclinic unit cell."""
 
     type: Literal["monoclinic"] = "monoclinic"
@@ -99,7 +99,7 @@ class MonoclinicCellConfig(BaseNoodleModel):
     beta: PositiveFloat
 
 
-class TriclinicCellConfig(BaseNoodleModel):
+class TriclinicCellConfig(BaseConfig):
     """Configuration for 3D triclinic unit cell."""
 
     type: Literal["triclinic"] = "triclinic"

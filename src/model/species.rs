@@ -4,7 +4,7 @@ use itertools::Itertools;
 use super::{block::Block, monomer::Monomer};
 
 #[enum_dispatch]
-pub trait SpeciesDescription {
+pub trait Species {
     fn phi(&self) -> f64;
 
     fn volume(&self) -> f64;
@@ -16,11 +16,11 @@ pub trait SpeciesDescription {
 
 /// Enumeration of molecular species types.
 ///
-/// Species implement the `SpeciesDescription` trait,
+/// Species implement the `Species` trait,
 /// which provides the basic interface for computing system-level species quantities.
-#[enum_dispatch(SpeciesDescription)]
+#[enum_dispatch(Species)]
 #[derive(Debug, Clone)]
-pub enum Species {
+pub enum AnySpecies {
     Point,
     Polymer,
 }
@@ -37,7 +37,7 @@ impl Point {
     }
 }
 
-impl SpeciesDescription for Point {
+impl Species for Point {
     fn phi(&self) -> f64 {
         self.phi
     }
@@ -76,7 +76,7 @@ impl Polymer {
     }
 }
 
-impl SpeciesDescription for Polymer {
+impl Species for Polymer {
     fn phi(&self) -> f64 {
         self.phi
     }
@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn test_point_species() {
         let monomer = Monomer::new(0, 1.0);
-        let species: Species = Point::new(monomer, 1.0).into();
+        let species: AnySpecies = Point::new(monomer, 1.0).into();
 
         assert!(species.monomer_fraction(monomer.id) == 1.0);
         assert!(species.monomer_fraction(1) == 0.0);
@@ -130,7 +130,7 @@ mod tests {
         let block_a = Block::new(monomer_a, 100, 1.0);
         let block_b = Block::new(monomer_b, 100, 1.0);
 
-        let species: Species = Polymer::new(vec![block_a, block_b], 100, 1.0).into();
+        let species: AnySpecies = Polymer::new(vec![block_a, block_b], 100, 1.0).into();
 
         assert!(species.monomer_fraction(monomer_a.id) == 0.5);
         assert!(species.monomer_fraction(monomer_b.id) == 0.5);

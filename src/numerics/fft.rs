@@ -5,8 +5,8 @@ use ndrustfft::{
     ndifft_r2c_par,
 };
 
-use super::Mesh;
-use crate::fields::{CField, RField};
+use crate::domain::Mesh;
+use crate::numerics::{CField, RField};
 
 /// Cutoff in mesh size for when to use parallel iteration when applying the FFTs.
 /// Parallel seems to give a bit of a speedup at around 100k elements.

@@ -4,8 +4,8 @@ from pydantic import BaseModel
 from pydantic_yaml import parse_yaml_raw_as, to_yaml_str
 
 
-class BaseNoodleModel(BaseModel):
-    """Base model for all noodle_fts configuration classes.
+class BaseConfig(BaseModel):
+    """Base class for all pynoodle configuration classes.
 
     Provides YAML serialization/deserialization methods.
     """

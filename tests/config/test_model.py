@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pynoodle.configs import BlockConfig, MonomerConfig, PointConfig, PolymerConfig
+from pynoodle.config import BlockConfig, MonomerConfig, PointConfig, PolymerConfig
 
 
 class TestMonomerConfig:

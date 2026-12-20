@@ -4,9 +4,9 @@ use ndarray::{Array1, Array2, Axis};
 
 use super::{Propagator, PropagatorStep, StepMethod, propagator::PropagatorDirection};
 use crate::{
-    chem::Block,
-    domain::{Domain, FFT, Mesh},
-    fields::{CField, FieldOps, RField},
+    domain::{Domain, Mesh},
+    model::Block,
+    numerics::{CField, FFT, FieldOps, RField},
 };
 
 #[derive(Debug)]
@@ -24,7 +24,7 @@ pub struct BlockSolver {
 
 impl BlockSolver {
     pub fn new(block: Block, mesh: Mesh, ns: usize, ds: f64) -> Self {
-        let fft = crate::domain::FFT::new(mesh);
+        let fft = FFT::new(mesh);
         let step = PropagatorStep::new(mesh);
         let forward = Propagator::new(mesh, ns);
         let reverse = Propagator::new(mesh, ns);
@@ -201,8 +201,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        chem::Monomer,
         domain::{Domain, UnitCell},
+        model::Monomer,
     };
 
     fn get_solver() -> BlockSolver {

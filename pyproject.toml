@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.0,<2.0"]
+requires = ["maturin>=1.10.2,<2.0"]
 build-backend = "maturin"
 
 [project]
@@ -16,17 +16,24 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = [
-    "jupyter>=1.1.1",
-    "maturin[patchelf]>=1.10.2",
-    "pytest>=8.2.1",
-    "ruff>=0.14.10",
-]
+dev = ["jupyter>=1.1.1", "pytest>=8.2.1", "ruff>=0.14.10"]
 
 [tool.maturin]
 bindings = "pyo3"
-features = ["pyo3/extension-module", "python"]
+features = ["python"]
 module-name = "pynoodle._core"
+
+[tool.uv]
+# Local installs use system OpenBLAS. Avoid resolving Homebrew's @rpath dependencies.
+config-settings-package = { pynoodle = { build-args = "--auditwheel skip" } }
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "src/**/*.rs" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "rust-toolchain.toml" },
+]
+
 
 [tool.ruff]
 target-version = "py312"

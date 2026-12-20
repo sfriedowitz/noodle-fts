@@ -4,17 +4,13 @@ use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use rand::{SeedableRng, rngs::SmallRng};
 
 use super::{
-    chem::PySpecies,
     domain::{PyMesh, PyUnitCell},
-    error::ToPyResult,
+    model::PySpecies,
 };
-use crate::{
-    impl_py_conversions,
-    system::{CellUpdater, FieldUpdater, System, SystemUpdater},
-};
+use crate::{impl_py_conversions, system::System};
 
 #[pyclass(name = "System", module = "pynoodle._core")]
-pub struct PySystem(System);
+pub struct PySystem(pub(super) System);
 
 impl_py_conversions!(System, PySystem);
 
@@ -26,8 +22,7 @@ impl PySystem {
             mesh.into(),
             cell.into(),
             species.into_iter().map(|s| s.into()).collect(),
-        );
-        let system = ToPyResult(system).into_py()?;
+        )?;
         Ok(Self(system))
     }
 
@@ -105,12 +100,14 @@ impl PySystem {
 
     fn set_field(&mut self, id: usize, field: PyReadonlyArrayDyn<'_, f64>) -> PyResult<()> {
         let fview = field.as_array();
-        ToPyResult(self.0.assign_field(id, fview)).into_py()
+        self.0.assign_field(id, fview)?;
+        Ok(())
     }
 
     fn set_concentration(&mut self, id: usize, concentration: PyReadonlyArrayDyn<'_, f64>) -> PyResult<()> {
         let cview = concentration.as_array();
-        ToPyResult(self.0.assign_concentration(id, cview)).into_py()
+        self.0.assign_concentration(id, cview)?;
+        Ok(())
     }
 
     #[pyo3(signature = (*, scale=0.01, seed=None))]
@@ -124,63 +121,5 @@ impl PySystem {
         } else {
             Err(PyValueError::new_err(format!("invalid scale parameter: {scale}")))
         }
-    }
-}
-
-#[pyclass(name = "FieldUpdater", module = "pynoodle._core")]
-pub struct PyFieldUpdater(FieldUpdater);
-
-impl_py_conversions!(FieldUpdater, PyFieldUpdater);
-
-#[pymethods]
-impl PyFieldUpdater {
-    #[new]
-    fn __new__(system: PyRef<'_, PySystem>, step_size: f64) -> Self {
-        let updater = FieldUpdater::new(&system.0, step_size);
-        Self(updater)
-    }
-
-    fn __repr__(&self) -> String {
-        let step_size = self.0.step_size();
-        format!("FieldUpdater(step_size={step_size:.3})")
-    }
-
-    #[getter]
-    fn step_size(&self) -> f64 {
-        self.0.step_size()
-    }
-
-    fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
-        let system = &mut system.borrow_mut().0;
-        ToPyResult(self.0.step(system)).into_py()
-    }
-}
-
-#[pyclass(name = "CellUpdater", module = "pynoodle._core")]
-pub struct PyCellUpdater(CellUpdater);
-
-impl_py_conversions!(CellUpdater, PyCellUpdater);
-
-#[pymethods]
-impl PyCellUpdater {
-    #[new]
-    fn __new__(step_size: f64) -> Self {
-        let updater = CellUpdater::new(step_size);
-        Self(updater)
-    }
-
-    fn __repr__(&self) -> String {
-        let step_size = self.0.step_size();
-        format!("CellUpdater(step_size={step_size:.3})")
-    }
-
-    #[getter]
-    fn step_size(&self) -> f64 {
-        self.0.step_size()
-    }
-
-    fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
-        let system = &mut system.borrow_mut().0;
-        ToPyResult(self.0.step(system)).into_py()
     }
 }

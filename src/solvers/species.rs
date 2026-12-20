@@ -5,14 +5,14 @@ use ndarray::Array2;
 
 use super::{PointSolver, PolymerSolver};
 use crate::{
-    chem::Species,
     domain::{Domain, Mesh},
-    fields::RField,
+    model::AnySpecies,
+    numerics::RField,
 };
 
 #[enum_dispatch]
 pub trait SolverOps {
-    fn species(&self) -> Species;
+    fn species(&self) -> AnySpecies;
 
     fn partition(&self) -> f64;
 
@@ -33,10 +33,10 @@ pub enum SpeciesSolver {
 }
 
 impl SpeciesSolver {
-    pub fn new(mesh: Mesh, species: impl Into<Species>) -> Self {
+    pub fn new(mesh: Mesh, species: impl Into<AnySpecies>) -> Self {
         match species.into() {
-            Species::Point(point) => PointSolver::new(mesh, point).into(),
-            Species::Polymer(polymer) => PolymerSolver::new(mesh, polymer).into(),
+            AnySpecies::Point(point) => PointSolver::new(mesh, point).into(),
+            AnySpecies::Polymer(polymer) => PolymerSolver::new(mesh, polymer).into(),
         }
     }
 }

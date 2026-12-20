@@ -4,9 +4,9 @@ use ndarray::Array2;
 
 use super::SolverOps;
 use crate::{
-    chem::{Point, Species, SpeciesDescription},
     domain::{Domain, Mesh},
-    fields::RField,
+    model::{AnySpecies, Point, Species},
+    numerics::RField,
 };
 
 #[derive(Debug)]
@@ -32,7 +32,7 @@ impl PointSolver {
 }
 
 impl SolverOps for PointSolver {
-    fn species(&self) -> Species {
+    fn species(&self) -> AnySpecies {
         self.species.into()
     }
 
@@ -79,8 +79,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        chem::Monomer,
         domain::{Domain, UnitCell},
+        model::Monomer,
     };
 
     #[test]
