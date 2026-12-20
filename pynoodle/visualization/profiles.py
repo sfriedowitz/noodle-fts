@@ -21,7 +21,7 @@ def plot_1d(
     if mesh.ndim != 1:
         raise ValueError("plot_1d requires a 1D system.")
 
-    concentrations = system.get_concentrations()
+    concentrations = system.concentrations()
     ids = sorted(concentrations) if monomers is None else list(dict.fromkeys(monomers))
     if not ids:
         raise ValueError("Select at least one monomer.")
@@ -29,7 +29,7 @@ def plot_1d(
         if mid not in concentrations:
             raise ValueError(f"Unknown monomer ID {mid}.")
 
-    fields = system.get_fields() if include_fields else None
+    fields = system.fields() if include_fields else None
     if ax is None:
         _, ax = plt.subplots(layout="constrained")
 
@@ -59,7 +59,7 @@ def plot_2d(
     if system.mesh.ndim != 2:
         raise ValueError("plot_2d requires a 2D system.")
 
-    profiles = system.get_fields() if field else system.get_concentrations()
+    profiles = system.fields() if field else system.concentrations()
     if monomer not in profiles:
         raise ValueError(f"Unknown monomer ID {monomer}.")
 

@@ -149,7 +149,7 @@ class SCFT:
 
         self.system.update_fields()
         for step in pbar:
-            state = self._get_state(start, step)
+            state = self._state(start, step)
 
             if show_progress:
                 postfix = {"f": state.free_energy, "field_err": state.field_error}
@@ -171,19 +171,19 @@ class SCFT:
             ):
                 self.cell_updater.step(self.system)
 
-        return self._get_state(start, self.options.max_iterations)
+        return self._state(start, self.options.max_iterations)
 
-    def _get_state(self, start: datetime, step: int) -> SCFTState:
+    def _state(self, start: datetime, step: int) -> SCFTState:
         """Get current state of the SCFT iteration."""
         elapsed = datetime.now() - start
-        field_error = self.system.get_field_error()
-        stress_error = self.system.get_stress_error()
+        field_error = self.system.field_error()
+        stress_error = self.system.stress_error()
         return SCFTState(
             step=step,
             elapsed=elapsed,
             options=self.options,
             field_error=field_error,
             stress_error=stress_error,
-            free_energy=self.system.get_free_energy(),
-            free_energy_bulk=self.system.get_free_energy_bulk(),
+            free_energy=self.system.free_energy(),
+            free_energy_bulk=self.system.free_energy_bulk(),
         )

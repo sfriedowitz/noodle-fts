@@ -238,26 +238,26 @@ class System:
     def cell(self) -> UnitCell:
         """Unit cell geometry."""
         ...
-    def get_free_energy(self) -> float:
+    def free_energy(self) -> float:
         """Calculate total free energy."""
         ...
-    def get_free_energy_bulk(self) -> float:
+    def free_energy_bulk(self) -> float:
         """Calculate bulk free energy."""
         ...
-    def get_field_error(self) -> float:
+    def field_error(self) -> float:
         """Calculate field error (L2 norm of field residuals)."""
         ...
-    def get_stress_error(self) -> float:
+    def stress_error(self) -> float:
         """Calculate the Frobenius norm of the stress tensor."""
         ...
-    def get_fields(self) -> dict[int, NDArray[np.float64]]:
-        """Get all fields indexed by monomer ID."""
+    def fields(self) -> dict[int, NDArray[np.float64]]:
+        """Return copies of the fields indexed by monomer ID."""
         ...
-    def get_concentrations(self) -> dict[int, NDArray[np.float64]]:
-        """Get all concentration fields indexed by monomer ID."""
+    def concentrations(self) -> dict[int, NDArray[np.float64]]:
+        """Return copies of the concentrations indexed by monomer ID."""
         ...
-    def get_stress(self) -> NDArray[np.float64]:
-        """Get stress tensor."""
+    def stress(self) -> NDArray[np.float64]:
+        """Return a copy of the stress tensor."""
         ...
     def update(self) -> None:
         """Refresh concentrations, residuals, and stress after assigning fields."""

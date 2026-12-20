@@ -14,7 +14,7 @@ Rust polymer field theory simulations with a Python API via PyO3.
 - Rust simulation state lives in `src/system/`, solvers in `src/solvers/`, and iteration steps in `src/updaters/`.
 - Keep PyO3 bindings in `src/python/` in sync with `pynoodle/_core.pyi` and public exports in `pynoodle/__init__.py`.
 - Field arrays match the mesh shape. Monomer IDs can be noncontiguous.
-- `system.get_fields()` and `system.get_concentrations()` return copies. Use setters or `updater.step(system)` to change Rust state.
+- `system.fields()` and `system.concentrations()` return copies. Use setters or `updater.step(system)` to change Rust state.
 - Use absolute Python imports and unquoted type hints where possible. Never use `from __future__ import annotations`.
 
 ## Tests

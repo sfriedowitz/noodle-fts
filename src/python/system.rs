@@ -58,23 +58,23 @@ impl PySystem {
         py_cell.into_subclass(py)
     }
 
-    fn get_free_energy(&self) -> f64 {
+    fn free_energy(&self) -> f64 {
         self.0.free_energy()
     }
 
-    fn get_free_energy_bulk(&self) -> f64 {
+    fn free_energy_bulk(&self) -> f64 {
         self.0.free_energy_bulk()
     }
 
-    fn get_field_error(&self) -> f64 {
+    fn field_error(&self) -> f64 {
         self.0.field_error()
     }
 
-    fn get_stress_error(&self) -> f64 {
+    fn stress_error(&self) -> f64 {
         self.0.stress_error()
     }
 
-    fn get_fields<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    fn fields<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let dict = PyDict::new(py);
         for (id, field) in self.0.fields().iter() {
             dict.set_item(id, field.to_pyarray(py))?;
@@ -82,7 +82,7 @@ impl PySystem {
         Ok(dict)
     }
 
-    fn get_concentrations<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    fn concentrations<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let dict = PyDict::new(py);
         for (id, conc) in self.0.concentrations().iter() {
             dict.set_item(id, conc.to_pyarray(py))?;
@@ -90,7 +90,7 @@ impl PySystem {
         Ok(dict)
     }
 
-    fn get_stress<'py>(&self, py: Python<'py>) -> Bound<'py, numpy::PyArray2<f64>> {
+    fn stress<'py>(&self, py: Python<'py>) -> Bound<'py, numpy::PyArray2<f64>> {
         self.0.stress().to_pyarray(py)
     }
 

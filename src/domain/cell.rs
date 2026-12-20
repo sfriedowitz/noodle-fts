@@ -82,7 +82,7 @@ impl CellLattice {
         }
     }
 
-    fn get_shape_tensor(&self, parameters: &Array1<f64>) -> Array2<f64> {
+    fn shape_tensor(&self, parameters: &Array1<f64>) -> Array2<f64> {
         match self {
             // 1D
             Self::Lamellar => shape_tensor_1d(parameters[0]),
@@ -264,7 +264,7 @@ impl UnitCell {
     }
 
     pub fn shape(&self) -> Array2<f64> {
-        self.lattice.get_shape_tensor(&self.parameters)
+        self.lattice.shape_tensor(&self.parameters)
     }
 
     pub fn shape_inv(&self) -> Array2<f64> {

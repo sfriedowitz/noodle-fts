@@ -192,8 +192,8 @@ class TestSystem:
     ) -> None:
         system = System(Domain(mesh_1d, lamellar_cell), Mixture([diblock_polymer]))
 
-        fields = system.get_fields()
-        concentrations = system.get_concentrations()
+        fields = system.fields()
+        concentrations = system.concentrations()
 
         assert len(fields) == 2
         assert len(concentrations) == 2
@@ -218,7 +218,7 @@ class TestSystem:
         reference = System(domain, mixture)
         assert system.mixture.pairs == {(3, 9): 2.0, (9, 3): 2.0}
         assert system.mixture.monomer_fractions == pytest.approx({3: 0.75, 9: 0.25})
-        assert system.get_free_energy_bulk() - reference.get_free_energy_bulk() == pytest.approx(
+        assert system.free_energy_bulk() - reference.free_energy_bulk() == pytest.approx(
             2.0 * 0.75 * 0.25
         )
         assert isinstance(system.domain.cell, LamellarCell)
@@ -234,6 +234,6 @@ class TestSystem:
 
         system.sample_fields(scale=0.1, seed=42)
 
-        fields = system.get_fields()
+        fields = system.fields()
         for field in fields.values():
             assert not np.allclose(field, 0.0)

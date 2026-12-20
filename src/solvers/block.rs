@@ -205,7 +205,7 @@ mod tests {
         model::Monomer,
     };
 
-    fn get_solver() -> BlockSolver {
+    fn create_solver() -> BlockSolver {
         let mesh = Mesh::One(16);
         let cell = UnitCell::lamellar(10.0).unwrap();
         let domain = Domain::new(mesh, cell).unwrap();
@@ -228,7 +228,7 @@ mod tests {
 
     #[test]
     fn test_propagator_symmetry() {
-        let solver = get_solver();
+        let solver = create_solver();
 
         // Heads of both propagators should be equal to 1
         assert!(solver.forward().head().iter().all(|x| *x == 1.0));
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn test_partition_at_position() {
-        let solver = get_solver();
+        let solver = create_solver();
 
         // Partition should be the same regardless of the contour index
         let partitions: Vec<f64> = (0..solver.ns()).map(|s| solver.compute_partition(s)).collect();

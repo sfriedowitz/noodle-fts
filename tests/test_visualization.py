@@ -35,7 +35,7 @@ def system_1d(mesh_1d, lamellar_cell) -> System:
 
 
 def test_plot_1d_defaults_to_solid_concentrations(system_1d, ax: Axes):
-    concentrations = system_1d.get_concentrations()
+    concentrations = system_1d.concentrations()
     mesh = system_1d.mesh
     x = np.arange(mesh.size) * system_1d.cell.parameters[0] / mesh.size
 
@@ -50,8 +50,8 @@ def test_plot_1d_defaults_to_solid_concentrations(system_1d, ax: Axes):
 def test_plot_1d_overlays_only_selected_fields(system_1d, ax: Axes):
     assert plot_1d(system_1d, include_fields=True, monomers=[7], ax=ax) is ax
     concentration, field = ax.lines
-    assert concentration.get_ydata() == pytest.approx(system_1d.get_concentrations()[7])
-    assert field.get_ydata() == pytest.approx(system_1d.get_fields()[7])
+    assert concentration.get_ydata() == pytest.approx(system_1d.concentrations()[7])
+    assert field.get_ydata() == pytest.approx(system_1d.fields()[7])
     assert concentration.get_linestyle() == "-"
     assert field.get_linestyle() == "--"
     assert field.get_color() == concentration.get_color()
@@ -106,7 +106,7 @@ def test_plot_2d_selects_one_field(mesh_2d, diblock_polymer, ax: Axes):
     (image,) = ax.collections
     data = image.get_array()
     assert data is not None
-    np.testing.assert_allclose(data[:-1, :-1], system.get_fields()[1])
+    np.testing.assert_allclose(data[:-1, :-1], system.fields()[1])
     assert not ax.lines
     with pytest.raises(ValueError, match="monomer"):
         plot_2d(system, 99)
