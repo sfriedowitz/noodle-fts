@@ -98,6 +98,16 @@ impl PySystem {
         self.0.update();
     }
 
+    /// Refresh concentrations and residuals without recomputing stress.
+    fn update_fields(&mut self) {
+        self.0.update_fields();
+    }
+
+    /// Recompute stress from the most recent propagators.
+    fn update_stress(&mut self) {
+        self.0.update_stress();
+    }
+
     fn set_field(&mut self, id: usize, field: PyReadonlyArrayDyn<'_, f64>) -> PyResult<()> {
         let fview = field.as_array();
         self.0.assign_field(id, fview)?;

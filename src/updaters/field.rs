@@ -44,12 +44,12 @@ impl super::SystemUpdater for FieldUpdater {
         for state in system.iter_mut() {
             Self::predict(state.field, state.residual, self.get_buffer(state.id)?, step_size);
         }
-        system.update();
+        system.update_fields();
 
         for state in system.iter_mut() {
             Self::correct(state.field, state.residual, self.get_buffer(state.id)?, step_size);
         }
-        system.update();
+        system.update_fields();
         Ok(())
     }
 }

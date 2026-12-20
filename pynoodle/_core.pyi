@@ -203,7 +203,7 @@ class System:
         """Calculate field error (L2 norm of field residuals)."""
         ...
     def get_stress_error(self) -> float:
-        """Calculate the norm of the stress projected onto the cell parameters."""
+        """Calculate the Frobenius norm of the stress tensor."""
         ...
     def set_interaction(self, i: int, j: int, chi: float) -> None:
         """Set Flory-Huggins interaction parameter."""
@@ -219,6 +219,12 @@ class System:
         ...
     def update(self) -> None:
         """Refresh concentrations, residuals, and stress after assigning fields."""
+        ...
+    def update_fields(self) -> None:
+        """Refresh concentrations and residuals without recomputing stress."""
+        ...
+    def update_stress(self) -> None:
+        """Recompute stress from the most recent propagators."""
         ...
     def set_field(self, id: int, field: NDArray[np.float64]) -> None:
         """Set field for a specific monomer."""
@@ -239,7 +245,7 @@ class FieldUpdater:
         """Step size for field updates."""
         ...
     def step(self, system: System) -> None:
-        """Perform one field update step."""
+        """Advance the fields and residuals, leaving stress unchanged."""
         ...
 
 class CellUpdater:
@@ -251,5 +257,5 @@ class CellUpdater:
         """Step size for cell parameter updates."""
         ...
     def step(self, system: System) -> None:
-        """Perform one cell update step."""
+        """Use the cached stress to update the cell, then refresh field residuals."""
         ...

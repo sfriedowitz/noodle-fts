@@ -113,8 +113,8 @@ impl super::SystemUpdater for CellUpdater {
         // Assign new cell to system
         system.domain_mut().set_cell(new_cell);
 
-        // Recompute system state with new cell (updates ksq, concentrations, etc.)
-        system.update();
+        // Refresh the field residuals for the new geometry.
+        system.update_fields();
 
         Ok(())
     }
@@ -168,6 +168,7 @@ mod tests {
 
         // Run several steps
         for _ in 0..10 {
+            system.update_stress();
             updater.step(&mut system).unwrap();
         }
 

@@ -29,6 +29,7 @@ impl PyFieldUpdater {
         self.0.step_size
     }
 
+    /// Advance the fields and residuals, leaving stress unchanged.
     fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
         let system = &mut system.borrow_mut().0;
         self.0.step(system)?;
@@ -59,6 +60,7 @@ impl PyCellUpdater {
         self.0.step_size()
     }
 
+    /// Use the cached stress to update the cell, then refresh field residuals.
     fn step(&mut self, system: &Bound<'_, PySystem>) -> PyResult<()> {
         let system = &mut system.borrow_mut().0;
         self.0.step(system)?;

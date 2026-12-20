@@ -1,8 +1,9 @@
 from datetime import timedelta
 
+import numpy as np
 import pytest
 
-from pynoodle import System
+from pynoodle import CellUpdater, FieldUpdater, System
 from pynoodle.simulation import SCFT, SCFTOptions, SCFTState
 
 
@@ -87,3 +88,38 @@ class TestSCFT:
 
         if state.is_converged:
             assert state.field_error <= options.field_tolerance
+
+    @pytest.mark.parametrize("variable_cell", [False, True])
+    def test_final_stress_matches_full_update(self, simple_system, variable_cell):
+        options = SCFTOptions(variable_cell=variable_cell, max_iterations=3, field_tolerance=0.0)
+        state = SCFT(simple_system, options=options).run(show_progress=False)
+        stress = simple_system.get_stress()
+        assert state.stress_error == pytest.approx(np.linalg.norm(stress), abs=1e-12)
+        simple_system.update()
+        assert state.stress_error == pytest.approx(simple_system.get_stress_error(), abs=1e-12)
+        assert stress == pytest.approx(simple_system.get_stress(), abs=1e-12)
+
+    def test_split_field_and_stress_updates(self, simple_system):
+        system = simple_system
+        original = system.get_stress()
+        for i, field in system.get_fields().items():
+            system.set_field(i, 2.0 * field)
+        system.update_fields()
+        assert system.get_stress() == pytest.approx(original)
+        system.update_stress()
+        refreshed = system.get_stress()
+        assert refreshed != pytest.approx(original)
+        system.update()
+        assert system.get_stress() == pytest.approx(refreshed)
+
+    def test_updaters_leave_stress_unchanged(self, simple_system):
+        system = simple_system
+        original = system.get_stress()
+        FieldUpdater(system, 0.05).step(system)
+        assert system.get_stress() == pytest.approx(original, abs=1e-14)
+
+        system.update_stress()
+        corrected = system.get_stress()
+        assert corrected != pytest.approx(original, abs=1e-14)
+        CellUpdater(1.0).step(system)
+        assert system.get_stress() == pytest.approx(corrected, abs=1e-14)

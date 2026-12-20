@@ -6,7 +6,7 @@ use ndarray::Array2;
 use rand::{Rng, distr::Distribution};
 
 use crate::{
-    domain::{CellJacobian, Domain, Mesh, UnitCell},
+    domain::{Domain, Mesh, UnitCell},
     model::{AnySpecies, Interaction, Mixture, Monomer, Species},
     numerics::{FieldOps, RField, RFieldView},
     solvers::MixtureSolver,
@@ -162,12 +162,9 @@ impl System {
         self.solver.solve_stress(&self.domain);
     }
 
-    /// Norm of the free energy gradient along the allowed cell parameters.
+    /// Frobenius norm of the stress tensor.
     pub fn stress_error(&self) -> f64 {
-        let gradient = CellJacobian::default()
-            .gradient(self.domain.cell(), self.solver.stress())
-            .unwrap();
-        gradient.dot(&gradient).sqrt()
+        self.solver.stress().fold(0.0, |acc, &s| acc + s * s).sqrt()
     }
 }
 
@@ -230,13 +227,18 @@ impl System {
 impl System {
     /// Refresh the complete SCFT state after changing fields or cell geometry.
     pub fn update(&mut self) {
+        self.update_fields();
+        self.update_stress();
+    }
+
+    /// Refresh concentrations and residuals without the stress FFTs.
+    pub fn update_fields(&mut self) {
         // Center fields before evaluating the partition functions.
         for field in self.fields.values_mut() {
             *field -= field.mean().unwrap();
         }
         self.update_concentrations();
         self.update_residuals();
-        self.update_stress();
     }
 
     /// Evaluate the SCFT residuals from the current concentrations and fields.
@@ -249,7 +251,9 @@ impl System {
     fn update_incompressibility(&mut self) {
         // Initial incompressibility set to ctot - 1.0
         self.incompressibility
-            .zip_mut_with(self.solver.total_concentration(), |z, ctot| *z = ctot - 1.0);
+            .zip_mut_with(self.solver.total_concentration(), |z, ctot| {
+                *z = 0.5 * (ctot - 1.0)
+            });
 
         // Add w - p for all fields
         for id in self.mixture.monomers.keys() {

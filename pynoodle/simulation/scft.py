@@ -37,7 +37,7 @@ class SCFTState:
         elapsed: Time elapsed since start
         is_converged: Whether convergence criteria has been met
         field_error: Current field error
-        stress_error: Norm of the cell parameter gradient
+        stress_error: Frobenius norm of the stress tensor
         free_energy: Current free energy
         free_energy_bulk: Current bulk free energy
     """
@@ -69,10 +69,8 @@ class SCFT:
     and optional variable cell optimization. It creates and manages the
     necessary updaters internally based on the provided options.
 
-    Cell updates are performed at a fixed interval relative to field updates.
-    For example, with cell_update_interval=10, the cell is updated every 10
-    field update steps. This prevents expensive cell updates from running too
-    frequently while fields are still equilibrating.
+    Variable-cell runs refresh stress before moving the cell and again for
+    convergence on the new geometry. Fixed-cell runs only need final stress.
 
     Args:
         system: The polymer system to solve
@@ -129,7 +127,7 @@ class SCFT:
         iterator = range(self.options.max_iterations)
         pbar = tqdm(iterator, desc="SCFT") if show_progress else iterator
 
-        self.system.update()
+        self.system.update_fields()
         for step in pbar:
             state = self._get_state(start, step)
 
@@ -145,11 +143,9 @@ class SCFT:
             if state.is_converged:
                 return state
 
-            # Perform field update
             self.field_updater.step(self.system)
-
-            # Perform cell update at specified interval
             if self.cell_updater is not None:
+                self.system.update_stress()
                 self.cell_updater.step(self.system)
 
         return self._get_state(start, self.options.max_iterations)
@@ -158,11 +154,14 @@ class SCFT:
         """Get current state of the SCFT iteration."""
         elapsed = datetime.now() - start
         field_error = self.system.get_field_error()
-        stress_error = self.system.get_stress_error()
 
         # Check convergence: fields must always converge
         # If variable_cell is enabled, stress must also converge
         field_converged = field_error <= self.options.field_tolerance
+        # Fixed cells only need stress for the returned state.
+        if self.cell_updater is not None or field_converged or step == self.options.max_iterations:
+            self.system.update_stress()
+        stress_error = self.system.get_stress_error()
         stress_converged = (
             stress_error <= self.options.stress_tolerance if self.options.variable_cell else True
         )
